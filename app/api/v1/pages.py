@@ -5274,33 +5274,34 @@ def admin_registration_redirect(
     )
 
 
+
 def verify_admin_form_origin(request: Request) -> None:
-    """
-    Базовая защита POST-запросов с cookie-авторизацией.
-    Для production рекомендуется полноценный CSRF-токен.
-    """
     from urllib.parse import urlparse
 
     origin = request.headers.get("origin")
     referer = request.headers.get("referer")
-    expected = str(request.base_url).rstrip("/")
 
-    if origin:
-        actual = origin.rstrip("/")
-    elif referer:
-        parsed = urlparse(referer)
-        actual = f"{parsed.scheme}://{parsed.netloc}"
-    else:
+    if not origin and not referer:
         raise HTTPException(
             status_code=403,
             detail="Не удалось проверить источник запроса",
         )
 
-    if actual != expected:
+    source = origin or referer
+    parsed = urlparse(source)
+
+    actual = f"{parsed.scheme}://{parsed.netloc}".lower()
+
+    allowed_origins = {
+        "https://jliga.kz",
+    }
+
+    if actual not in allowed_origins:
         raise HTTPException(
             status_code=403,
             detail="Недопустимый источник запроса",
         )
+
 
 
 @router.get("/admin/coach-applications")
