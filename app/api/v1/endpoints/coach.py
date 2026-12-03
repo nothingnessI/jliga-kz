@@ -5,6 +5,9 @@ from pathlib import Path
 from datetime import datetime, timezone
 from typing import Annotated, Literal
 
+from app.models.enums import TournamentStatus,UserRole
+from app.models.tournament_team import TournamentTeam
+
 from fastapi import (
     APIRouter,
     Depends,
@@ -457,12 +460,12 @@ async def get_available_teams(
 # REFERENCE DATA: TOURNAMENTS
 # ============================================================
 
+
 @router.get("/tournaments")
 async def get_available_tournaments(
     coach: User = Depends(get_current_coach),
     db: AsyncSession = Depends(get_db),
 ):
-
     tournaments = (
         await db.scalars(
             select(Tournament).order_by(
@@ -475,9 +478,61 @@ async def get_available_tournaments(
         {
             "id": tournament.id,
             "name": tournament.name,
+            "status": enum_value(tournament.status),
         }
         for tournament in tournaments
     ]
+
+
+
+@router.get("/tournaments/{tournament_id}/teams")
+async def get_tournament_teams_for_coach(
+    tournament_id: int,
+    coach: User = Depends(get_current_coach),
+    db: AsyncSession = Depends(get_db),
+):
+    tournament = await db.get(
+        Tournament,
+        tournament_id,
+    )
+
+    if tournament is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Турнир не найден",
+        )
+
+    if tournament.status not in {
+        TournamentStatus.ACTIVE,
+        TournamentStatus.ACCEPTING_APPLICATIONS,
+    }:
+        raise HTTPException(
+            status_code=409,
+            detail="Приём заявок для этого турнира недоступен",
+        )
+
+    stmt = (
+        select(Team)
+        .join(
+            TournamentTeam,
+            TournamentTeam.team_id == Team.id,
+        )
+        .where(
+            TournamentTeam.tournament_id == tournament_id
+        )
+        .order_by(Team.name.asc())
+    )
+
+    teams = (await db.scalars(stmt)).all()
+
+    return [
+        {
+            "id": team.id,
+            "name": team.name,
+        }
+        for team in teams
+    ]
+
 
 
 # ============================================================
@@ -575,10 +630,12 @@ async def search_existing_players(
 # VALIDATION: APPLICATION REFERENCES
 # ============================================================
 
+
 async def validate_application_references(
     db: AsyncSession,
     data: RegistrationInput,
 ) -> None:
+    # Проверяем существование команды.
 
     team = await db.get(
         Team,
@@ -591,6 +648,8 @@ async def validate_application_references(
             detail="Выбранная команда не существует",
         )
 
+    # Проверяем существование турнира.
+
     tournament = await db.get(
         Tournament,
         data.tournament_id,
@@ -602,14 +661,40 @@ async def validate_application_references(
             detail="Выбранный турнир не существует",
         )
 
+    # Заявки разрешены только для турниров,
+    # которые активны или принимают заявки.
+
+    if tournament.status not in {
+        TournamentStatus.ACTIVE,
+        TournamentStatus.ACCEPTING_APPLICATIONS,
+    }:
+        raise HTTPException(
+            status_code=422,
+            detail=(
+                "Выбранный турнир не принимает заявки. "
+                "Выберите действующий турнир."
+            ),
+        )
+
+    # ВАЖНО:
+    # Здесь НЕ проверяем TournamentTeam.
+    #
+    # В J-LIGA команда добавляется в турнир
+    # администратором при одобрении заявки.
+    #
+    # Поэтому отсутствие связи TournamentTeam
+    # не должно мешать тренеру подать заявку.
+
+    # Собираем ID существующих игроков.
+
     existing_player_ids = [
         player.existing_player_id
         for player in data.players
         if player.existing_player_id is not None
     ]
 
-    # Один и тот же игрок не может быть
-    # добавлен дважды в одну заявку.
+    # Запрещаем повторное добавление
+    # одного существующего игрока.
 
     if len(existing_player_ids) != len(
         set(existing_player_ids)
@@ -619,13 +704,15 @@ async def validate_application_references(
             detail="Один игрок выбран несколько раз",
         )
 
-    # Номера должны быть уникальными
-    # внутри одной заявки.
+    # Собираем игровые номера.
 
     jersey_numbers = [
         player.jersey_number
         for player in data.players
     ]
+
+    # Запрещаем повторяющиеся номера
+    # внутри одной заявки.
 
     if len(jersey_numbers) != len(
         set(jersey_numbers)
@@ -634,6 +721,9 @@ async def validate_application_references(
             status_code=422,
             detail="Игровые номера не должны повторяться",
         )
+
+    # Проверяем существование игроков,
+    # которые были выбраны из общей базы.
 
     if existing_player_ids:
         found_ids = set(
@@ -656,6 +746,7 @@ async def validate_application_references(
                     "игроков отсутствуют в базе"
                 ),
             )
+
 
 
 # ============================================================

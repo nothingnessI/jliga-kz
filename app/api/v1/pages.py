@@ -1833,28 +1833,49 @@ async def rating_page(
 
 
 
+
 @router.get("/disciplinary")
-async def disciplinary_page(request: Request, db: AsyncSession = Depends(get_db)):
+async def disciplinary_page(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
     from app.models.disqualification import Disqualification
     from sqlalchemy.orm import selectinload
     from sqlalchemy import select
 
-    stmt = select(Disqualification).where(
-        Disqualification.matches_remaining > 0
-    ).options(
-        selectinload(Disqualification.player),
-        selectinload(Disqualification.team),
-        selectinload(Disqualification.tournament)
-    ).order_by(
-        Disqualification.matches_remaining.desc(),
-        Disqualification.decision_date.desc()
+    stmt = (
+        select(Disqualification)
+        .join(
+            Tournament,
+            Disqualification.tournament_id == Tournament.id,
+        )
+        .where(
+            Disqualification.matches_remaining > 0,
+            Tournament.status != TournamentStatus.FINISHED,
+        )
+        .options(
+            selectinload(Disqualification.player),
+            selectinload(Disqualification.team),
+            selectinload(Disqualification.tournament),
+        )
+        .order_by(
+            Disqualification.matches_remaining.desc(),
+            Disqualification.decision_date.desc(),
+        )
     )
 
-    active_disq = (await db.execute(stmt)).scalars().all()
+    active_disq = (
+        await db.execute(stmt)
+    ).scalars().all()
 
-    return await render_page(request, db, "disciplinary.html", context={
-        "active_disq": active_disq
-    })
+    return await render_page(
+        request,
+        db,
+        "disciplinary.html",
+        context={
+            "active_disq": active_disq,
+        },
+    )
 
 
 # Авторизация
@@ -4152,47 +4173,97 @@ async def admin_tournament_change_team_group(
 
 # Дисквалификации
 
+
 @router.get("/admin/disqualifications")
 async def admin_disqualifications_list(
-        request: Request,
-        tournament_id: int = None,
-        search: str = None,
-        db: AsyncSession = Depends(get_db)
+    request: Request,
+    tournament_id: int = None,
+    search: str = None,
+    view: str = "active",
+    db: AsyncSession = Depends(get_db),
 ):
     user = await get_admin_from_cookie(request, db)
-    if isinstance(user, RedirectResponse): return user
+    if isinstance(user, RedirectResponse):
+        return user
 
-    stmt = select(Disqualification).options(
-        selectinload(Disqualification.player),
-        selectinload(Disqualification.team),
-        selectinload(Disqualification.tournament)
-    ).order_by(Disqualification.created_at.desc())
+    if view not in {"active", "archive"}:
+        view = "active"
 
-    if tournament_id:
-        stmt = stmt.where(Disqualification.tournament_id == tournament_id)
+    stmt = (
+        select(Disqualification)
+        .options(
+            selectinload(Disqualification.player),
+            selectinload(Disqualification.team),
+            selectinload(Disqualification.tournament),
+        )
+        .order_by(Disqualification.created_at.desc())
+    )
 
-    if search:
+    if tournament_id is not None:
+        stmt = stmt.where(
+            Disqualification.tournament_id == tournament_id
+        )
+
+    if search and search.strip():
+        search = search.strip()
         stmt = stmt.join(Player).where(
             or_(
                 Player.last_name.ilike(f"%{search}%"),
-                Player.first_name.ilike(f"%{search}%")
+                Player.first_name.ilike(f"%{search}%"),
             )
         )
 
-    disqualifications = (await db.execute(stmt)).scalars().all()
-    tournaments = (await db.execute(select(Tournament).order_by(Tournament.name))).scalars().all()
+    disqualifications = (
+        await db.execute(stmt)
+    ).scalars().all()
 
-    active_disq = [d for d in disqualifications if d.matches_remaining and d.matches_remaining > 0]
-    completed_disq = [d for d in disqualifications if not d.matches_remaining or d.matches_remaining == 0]
+    tournaments = (
+        await db.execute(
+            select(Tournament).order_by(Tournament.name)
+        )
+    ).scalars().all()
 
-    return await render_page(request, db, "admin_disqualifications.html", context={
-        "user": user,
-        "active_disqualifications": active_disq,
-        "completed_disqualifications": completed_disq,
-        "tournaments": tournaments,
-        "selected_tournament_id": tournament_id,
-        "current_search": search or ""  # <--- Передаем поиск в шаблон
-    })
+    active_disq = []
+    archived_disq = []
+    archive_reasons = {}
+
+    for disq in disqualifications:
+        remaining = disq.matches_remaining or 0
+
+        tournament_finished = (
+            disq.tournament is not None
+            and disq.tournament.status == TournamentStatus.FINISHED
+        )
+
+        if tournament_finished or remaining <= 0:
+            archived_disq.append(disq)
+
+            archive_reasons[disq.id] = (
+                "tournament"
+                if tournament_finished and remaining > 0
+                else "served"
+            )
+        else:
+            active_disq.append(disq)
+
+    return await render_page(
+        request,
+        db,
+        "admin_disqualifications.html",
+        context={
+            "user": user,
+            "active_disqualifications": active_disq,
+            "completed_disqualifications": archived_disq,
+            "archive_reasons": archive_reasons,
+            "active_count": len(active_disq),
+            "archive_count": len(archived_disq),
+            "selected_view": view,
+            "tournaments": tournaments,
+            "selected_tournament_id": tournament_id,
+            "current_search": search or "",
+        },
+    )
+
 
 
 @router.get("/admin/disqualifications/create")

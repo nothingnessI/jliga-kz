@@ -831,9 +831,9 @@
 
                                 </label>
 
-                                <select id="teamId" class="form-select" required>
+                                <select id="teamId" class="form-select" required disabled>
 
-                                    <option value="">Выберите команду</option>
+                                    <option value="">Сначала выберите турнир</option>
 
                                 </select>
 
@@ -1119,6 +1119,8 @@ let locked = false;
 let teams = [];
 
 let tournaments = [];
+
+let tournamentTeamRequestId = 0;
 
 const positions = [
 
@@ -1507,44 +1509,127 @@ function switchView(view) {
 
 }
 
+function isAvailableTournament(tournament) {
+    return tournament && [
+        "active",
+        "accepting_applications"
+    ].includes(tournament.status);
+}
+
+function resetTeamSelect(message = "Сначала выберите турнир") {
+    tournamentTeamRequestId += 1;
+    const select = $("teamId");
+    select.replaceChildren(new Option(message, ""));
+    select.value = "";
+    select.disabled = true;
+}
+
+async function loadTournamentTeams(tournamentId, selectedTeamId = null) {
+    const requestId = ++tournamentTeamRequestId;
+    const select = $("teamId");
+    const tournament = tournaments.find(
+        item => item.id === Number(tournamentId)
+    );
+
+    if (!tournamentId) {
+        resetTeamSelect();
+        return;
+    }
+
+    if (!isAvailableTournament(tournament)) {
+        resetTeamSelect("Турнир завершён или недоступен");
+        if (selectedTeamId != null) {
+            const oldTeam = teams.find(
+                item => item.id === Number(selectedTeamId)
+            );
+            select.add(new Option(
+                (oldTeam?.name || `Команда #${selectedTeamId}`) + " (архив)",
+                String(selectedTeamId)
+            ));
+            select.value = String(selectedTeamId);
+        }
+        return;
+    }
+
+    select.replaceChildren(new Option("Загрузка команд...", ""));
+    select.disabled = true;
+
+    try {
+        const tournamentTeams = await apiRequest(
+            `/tournaments/${encodeURIComponent(tournamentId)}/teams`
+        );
+
+        if (requestId !== tournamentTeamRequestId ||
+            $("tournamentId").value !== String(tournamentId)) {
+            return;
+        }
+
+        select.replaceChildren(new Option(
+            tournamentTeams.length
+                ? "Выберите команду"
+                : "Нет доступных команд",
+            ""
+        ));
+
+        for (const team of tournamentTeams) {
+            const label = team.already_registered
+                ? team.name + " (уже участвует)"
+                : team.name;
+            select.add(new Option(label, String(team.id)));
+        }
+
+        if (selectedTeamId != null) {
+            const selected = String(selectedTeamId);
+            if (!tournamentTeams.some(team => String(team.id) === selected)) {
+                const oldTeam = teams.find(
+                    item => item.id === Number(selectedTeamId)
+                );
+                select.add(new Option(
+                    (oldTeam?.name || `Команда #${selectedTeamId}`) +
+                    " (не найдена в базе)",
+                    selected
+                ));
+            }
+            select.value = selected;
+        }
+
+        select.disabled = locked || tournamentTeams.length === 0;
+
+    } catch (error) {
+        if (requestId !== tournamentTeamRequestId) return;
+        resetTeamSelect("Не удалось загрузить команды");
+        showNotice(error.message);
+    }
+}
+
+function renderAvailableTournaments() {
+    const select = $("tournamentId");
+    select.replaceChildren(new Option("Выберите турнир", ""));
+
+    for (const tournament of tournaments.filter(isAvailableTournament)) {
+        select.add(new Option(tournament.name, String(tournament.id)));
+    }
+}
+
+$("tournamentId").addEventListener("change", async () => {
+    const select = $("tournamentId");
+    for (const option of [...select.options]) {
+        if (option.dataset.archived === "true" && option.value !== select.value) {
+            option.remove();
+        }
+    }
+    resetTeamSelect();
+    await loadTournamentTeams(select.value);
+});
+
 async function loadReferences() {
-
     [teams, tournaments] = await Promise.all([
-
         apiRequest("/teams"),
-
         apiRequest("/tournaments")
-
     ]);
 
-    $("teamId").innerHTML =
-
-        '<option value="">Выберите команду</option>' +
-
-        teams.map(team => `
-
-            <option value="${team.id}">
-
-                ${escapeHTML(team.name)}
-
-            </option>
-
-        `).join("");
-
-    $("tournamentId").innerHTML =
-
-        '<option value="">Выберите турнир</option>' +
-
-        tournaments.map(tournament => `
-
-            <option value="${tournament.id}">
-
-                ${escapeHTML(tournament.name)}
-
-            </option>
-
-        `).join("");
-
+    renderAvailableTournaments();
+    resetTeamSelect();
 }
 
 async function loadApplications() {
@@ -1682,6 +1767,9 @@ function newApplication() {
     locked = false;
 
     $("applicationForm").reset();
+
+    renderAvailableTournaments();
+    resetTeamSelect();
 
     $("playersContainer").replaceChildren();
 
@@ -2369,6 +2457,14 @@ function setLocked(value) {
 
     });
 
+    // Не активируем список команд, пока не выбран турнир
+    // или пока команды этого турнира не были загружены.
+    if (!locked) {
+        const tournamentId = $("tournamentId").value;
+        const teamSelect = $("teamId");
+        teamSelect.disabled = !tournamentId || teamSelect.options.length <= 1;
+    }
+
     $("saveDraftButton").classList.toggle("d-none", locked);
 
     $("submitApplicationButton").classList.toggle("d-none", locked);
@@ -2463,7 +2559,7 @@ function buildPayload() {
             throw new Error(label + ": номер должен быть от 1 до 99");
         }
         if (!player.photo_url || !normalizePhotoUrl(player.photo_url)) {
-            throw new Error(label + ": укажите корректную ссылку на фото");
+            throw new Error(label + ": загрузите корректную фотографию");
         }
     }
 
@@ -2713,9 +2809,32 @@ async function openApplication(id) {
 
             "status-badge status-" + safeStatus;
 
-        $("teamId").value = application.team_id;
+        const tournament = tournaments.find(
+            item => item.id === Number(application.tournament_id)
+        );
 
-        $("tournamentId").value = application.tournament_id;
+        if (!isAvailableTournament(tournament)) {
+            const label = tournament?.name ||
+                `Турнир #${application.tournament_id}`;
+            const select = $("tournamentId");
+            if (![...select.options].some(
+                option => option.value === String(application.tournament_id)
+            )) {
+                const archivedOption = new Option(
+                    label + " (архив)",
+                    String(application.tournament_id)
+                );
+                archivedOption.dataset.archived = "true";
+                select.add(archivedOption);
+            }
+        }
+
+        $("tournamentId").value = String(application.tournament_id);
+
+        await loadTournamentTeams(
+            application.tournament_id,
+            application.team_id
+        );
 
         const coach = application.coach || {};
 
@@ -2735,7 +2854,7 @@ async function openApplication(id) {
 
         }
 
-        setLocked(application.status !== "draft");
+        setLocked(!["draft", "needs_revision"].includes(application.status));
 
         switchView("form");
 
