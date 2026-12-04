@@ -1,0 +1,335 @@
+
+{# J-LIGA Broadcast: управление визуальными стилями #}
+<style id="jliga-visual-studio-style">
+.bt-controls {
+    margin: 18px 0;
+    padding: 17px;
+    border: 1px solid #58647a;
+    border-radius: 13px;
+    background: linear-gradient(145deg,#263349,#191f2c);
+    color: #f5f8ff;
+}
+.bt-controls h3 {
+    margin: 0 0 6px;
+    font-size: 15px;
+    letter-spacing: .5px;
+}
+.bt-controls .bt-desc {
+    color: #b8c5d8;
+    font-size: 12px;
+    line-height: 1.5;
+    margin: 0 0 12px;
+}
+.bt-controls .bt-options {
+    display: grid;
+    grid-template-columns: repeat(3,minmax(0,1fr));
+    gap: 8px;
+    margin: 11px 0;
+}
+.bt-controls .bt-option {
+    background: #293449;
+    border: 1px solid #506078;
+    color: #fff;
+    min-height: 65px;
+    padding: 8px 6px;
+    border-radius: 9px;
+    cursor: pointer;
+    text-align: center;
+    font: 750 12px system-ui,sans-serif;
+}
+.bt-controls .bt-option:hover {
+    background: #37465e;
+}
+.bt-controls .bt-option[aria-pressed="true"] {
+    border-color: #c9f12d;
+    box-shadow: inset 0 0 0 1px #c9f12d;
+}
+.bt-controls .bt-option i {
+    display: block;
+    width: 38px;
+    height: 13px;
+    margin: 0 auto 7px;
+    border-radius: 3px;
+    background: var(--bt-swatch);
+}
+.bt-controls .bt-auto {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    font-size: 12px;
+    margin: 13px 0;
+    line-height: 1.45;
+}
+.bt-controls .bt-auto input {
+    margin-top: 2px;
+    accent-color: #c9f12d;
+}
+.bt-controls label {
+    display: block;
+    font-size: 12px;
+    font-weight: 800;
+    margin: 10px 0 5px;
+}
+.bt-controls select,
+.bt-controls input[type="text"] {
+    width: 100%;
+    background: #141b28;
+    border: 1px solid #506078;
+    border-radius: 7px;
+    color: #fff;
+    padding: 10px;
+    font: 12px system-ui,sans-serif;
+}
+.bt-controls .bt-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 9px;
+    flex-wrap: wrap;
+}
+.bt-controls .bt-actions button {
+    flex: 1;
+    min-width: 125px;
+    background: #c9f12d;
+    color: #15213b;
+    border: 0;
+    border-radius: 7px;
+    padding: 10px;
+    font-weight: 850;
+    cursor: pointer;
+}
+.bt-controls .bt-actions button:last-child {
+    background: #3d526e;
+    color: #fff;
+}
+.bt-controls .bt-note {
+    font-size: 11px;
+    line-height: 1.5;
+    color: #aebdd1;
+    margin: 11px 0 0;
+}
+@media(max-width:560px) {
+    .bt-controls .bt-options {
+        grid-template-columns: repeat(2,minmax(0,1fr));
+    }
+}
+</style>
+
+<script id="jliga-visual-studio-script">
+(() => {
+    "use strict";
+
+    const iframe = document.querySelector("iframe.preview");
+    const section = iframe?.closest("section.group");
+
+    if (!iframe || !section) return;
+
+    const id = Number({{ session_id | tojson }});
+
+    if (!Number.isInteger(id) || id < 1) return;
+
+    const themes = [
+        ["original", "Исходное J-LIGA", "#aeb5c4"],
+        ["jliga", "J-LIGA TV", "#c9f12d"],
+        ["laliga", "Испания", "#ff5366"],
+        ["bundesliga", "Германия", "#e7192b"],
+        ["premier", "Англия", "#00ff87"],
+        ["champions", "Еврокубки", "#f0d68c"]
+    ];
+
+    const themeKey = `jliga_visual_style_${id}`;
+    const autoKey = `jliga_visual_auto_${id}`;
+
+    const getStored = (key, fallback) => {
+        try {
+            return localStorage.getItem(key) ?? fallback;
+        } catch {
+            return fallback;
+        }
+    };
+
+    const save = (key, value) => {
+        try {
+            localStorage.setItem(key, value);
+        } catch {
+            // Хранилище может быть недоступно.
+        }
+    };
+
+    let selected = getStored(themeKey, "jliga");
+
+    if (!themes.some(([name]) => name === selected)) {
+        selected = "jliga";
+    }
+
+    const panel = document.createElement("section");
+    panel.className = "group bt-controls";
+
+    panel.innerHTML = `
+        <h3>◈ СТИЛИ ТАБЛО И СОБЫТИЙ</h3>
+
+        <p class="bt-desc">
+            Шесть вариантов структуры, разные переходы гола,
+            карточек и замен. Без изменений счёта и базы.
+        </p>
+
+        <div class="bt-options" id="btProfileOptions"></div>
+
+        <label class="bt-auto">
+            <input type="checkbox" id="btAutoEvents">
+            Автоматически показывать новые события матча в эфире
+            (старые события не повторяются)
+        </label>
+
+        <label for="btDemoEvent">
+            Проверить анимацию только в предпросмотре
+        </label>
+
+        <select id="btDemoEvent">
+            <option value="">Обычный предпросмотр</option>
+            <option value="goal">⚽ Гол</option>
+            <option value="penalty_goal">⚽ Пенальти</option>
+            <option value="yellow_card">🟨 Жёлтая карточка</option>
+            <option value="red_card">🟥 Красная карточка</option>
+            <option value="substitution">⇄ Замена</option>
+        </select>
+
+        <label for="btObsUrl">URL для OBS / vMix</label>
+        <input type="text" id="btObsUrl" readonly>
+
+        <div class="bt-actions">
+            <button type="button" id="btCopyUrl">
+                Копировать URL
+            </button>
+            <button type="button" id="btOpenPreview">
+                Открыть графику
+            </button>
+        </div>
+
+        <p class="bt-note">
+            Выбор темы меняет предпросмотр.
+            В работающем OBS/vMix тема сменится после замены
+            URL браузерного источника.
+            Демо никогда не попадает в эфирный URL.
+        </p>
+    `;
+
+    section.parentNode.insertBefore(panel, section);
+
+    const options = panel.querySelector("#btProfileOptions");
+    const auto = panel.querySelector("#btAutoEvents");
+    const demo = panel.querySelector("#btDemoEvent");
+    const output = panel.querySelector("#btObsUrl");
+    const copy = panel.querySelector("#btCopyUrl");
+    const open = panel.querySelector("#btOpenPreview");
+
+    auto.checked = getStored(autoKey, "0") === "1";
+
+    const originalLink = document.querySelector(
+        '.topbar a[href*="/broadcast/overlay/"]'
+    );
+
+    function url(withDemo) {
+        const result = new URL(
+            `/broadcast/overlay/${id}`,
+            location.origin
+        );
+
+        result.searchParams.set("style", selected);
+
+        if (auto.checked) {
+            result.searchParams.set("auto_events", "1");
+        }
+
+        if (withDemo && demo.value) {
+            result.searchParams.set("demo", demo.value);
+        }
+
+        return result;
+    }
+
+    function update() {
+        const live = url(false);
+        const view = url(true);
+
+        output.value = live.href;
+        iframe.src = view.href;
+
+        if (originalLink) {
+            originalLink.href = live.href;
+        }
+
+        options.querySelectorAll("button").forEach(button => {
+            button.setAttribute(
+                "aria-pressed",
+                String(button.dataset.profile === selected)
+            );
+        });
+    }
+
+    for (const [name, label, swatch] of themes) {
+        const button = document.createElement("button");
+
+        button.type = "button";
+        button.className = "bt-option";
+        button.dataset.profile = name;
+
+        button.style.setProperty(
+            "--bt-swatch",
+            swatch
+        );
+
+        const color = document.createElement("i");
+        const title = document.createElement("span");
+
+        title.textContent = label;
+
+        button.append(color, title);
+
+        button.addEventListener("click", () => {
+            selected = name;
+            save(themeKey, name);
+            update();
+        });
+
+        options.append(button);
+    }
+
+    auto.addEventListener("change", () => {
+        save(
+            autoKey,
+            auto.checked ? "1" : "0"
+        );
+
+        update();
+    });
+
+    demo.addEventListener("change", update);
+
+    copy.addEventListener("click", async () => {
+        try {
+            await navigator.clipboard.writeText(output.value);
+
+            copy.textContent = "Скопировано ✓";
+
+            setTimeout(() => {
+                copy.textContent = "Копировать URL";
+            }, 1600);
+        } catch {
+            output.focus();
+            output.select();
+
+            copy.textContent = "Выделено — Ctrl+C";
+        }
+    });
+
+    open.addEventListener("click", () => {
+        window.open(
+            url(true).href,
+            "_blank",
+            "noopener"
+        );
+    });
+
+    update();
+})();
+</script>

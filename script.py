@@ -1,175 +1,109 @@
 
-import asyncio
+"""Install additive broadcast themes without rewriting existing J-LIGA logic.
+
+Run from the project root:
+    python enhance_broadcast.py --check
+    python enhance_broadcast.py
+
+The installer only adds one Jinja include to each existing HTML template.
+It never touches Python routes, database models, migrations or match results.
+"""
+
+from __future__ import annotations
+
+import argparse
 import os
-
-from datetime import datetime, timedelta, time
+import shutil
+import tempfile
+from datetime import datetime
 from pathlib import Path
-from zoneinfo import ZoneInfo
-
-import asyncpg
-from dotenv import load_dotenv
 
 
-BASE_DIR = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parent
+TEMPLATES = ROOT / "app" / "templates" / "broadcast"
+TARGETS = {
+    "overlay.html": '_theme_overlay.html',
+    "studio.html": '_theme_studio.html',
+}
 
-load_dotenv(BASE_DIR / ".env")
 
-ALMATY_TZ = ZoneInfo("Asia/Almaty")
+def prepare_changes() -> list[tuple[Path, str, str]]:
+    changes: list[tuple[Path, str, str]] = []
+    for target_name, include_name in TARGETS.items():
+        target = TEMPLATES / target_name
+        addition = TEMPLATES / include_name
+        if not target.is_file():
+            raise RuntimeError(f"Не найден исходный шаблон: {target}")
+        if not addition.is_file():
+            raise RuntimeError(f"Не найден новый шаблон: {addition}")
+        source = target.read_text(encoding="utf-8-sig")
+        marker = f'{{% include "broadcast/{include_name}" %}}'
+        if marker in source:
+            print(f"Уже установлен: {target_name}")
+            continue
+        if source.lower().count("</body>") != 1:
+            raise RuntimeError(f"Неоднозначный </body> в {target_name}; ничего не изменено")
+        index = source.lower().rfind("</body>")
+        updated = source[:index] + marker + "\n" + source[index:]
+        changes.append((target, source, updated))
+    return changes
 
 
-async def main():
-    connection = None
-
+def atomic_write(path: Path, content: str) -> None:
+    descriptor, temporary = tempfile.mkstemp(prefix=".broadcast-", suffix=".html", dir=path.parent)
     try:
-        connection = await asyncpg.connect(
-            user=os.getenv("DB_USER", "postgres"),
-            password=os.getenv("DB_PASSWORD"),
-            host=os.getenv("DB_HOST", "localhost"),
-            port=int(os.getenv("DB_PORT", "5432")),
-            database=os.getenv("DB_NAME", "jliga-kz"),
-            timeout=10,
-        )
-
-        database = await connection.fetchval(
-            "SELECT current_database()"
-        )
-
-        print("\n" + "=" * 80)
-        print("J-LIGA — ПРОВЕРКА ДАТ МАТЧЕЙ")
-        print("=" * 80)
-
-        print(f"База данных: {database}")
-
-        today = datetime.now(ALMATY_TZ).date()
-
-        start = datetime.combine(
-            today - timedelta(days=3),
-            time.min,
-            tzinfo=ALMATY_TZ,
-        )
-
-        end = datetime.combine(
-            today + timedelta(days=4),
-            time.min,
-            tzinfo=ALMATY_TZ,
-        )
-
-        print(f"Сегодня в Алматы: {today}")
-        print(f"С: {start}")
-        print(f"До (не включая): {end}")
-
-        total = await connection.fetchval(
-            "SELECT COUNT(*) FROM matches"
-        )
-
-        print(f"\nВсего матчей: {total}")
-
-        print("\n" + "=" * 80)
-        print("ПОСЛЕДНИЕ 30 МАТЧЕЙ")
-        print("=" * 80)
-
-        rows = await connection.fetch(
-            """
-            SELECT
-                id,
-                match_date,
-                match_date AT TIME ZONE
-                    'Asia/Almaty' AS almaty_date,
-                status::text AS status
-            FROM matches
-            WHERE match_date IS NOT NULL
-            ORDER BY match_date DESC, id DESC
-            LIMIT 30
-            """
-        )
-
-        if not rows:
-            print("Матчи не найдены.")
-
-        for row in rows:
-            print(
-                f"ID: {row['id']:<7} | "
-                f"Дата: {row['almaty_date']} | "
-                f"Статус: {row['status']}"
-            )
-
-        print("\n" + "=" * 80)
-        print("МАТЧИ ЗА 3 ДНЯ НАЗАД И 3 ДНЯ ВПЕРЁД")
-        print("=" * 80)
-
-        count = await connection.fetchval(
-            """
-            SELECT COUNT(*)
-            FROM matches
-            WHERE match_date >= $1
-              AND match_date < $2
-            """,
-            start,
-            end,
-        )
-
-        print(f"\nНайдено матчей: {count}")
-
-        matches = await connection.fetch(
-            """
-            SELECT
-                id,
-                match_date AT TIME ZONE
-                    'Asia/Almaty' AS almaty_date,
-                status::text AS status
-            FROM matches
-            WHERE match_date >= $1
-              AND match_date < $2
-            ORDER BY match_date ASC, id ASC
-            LIMIT 100
-            """,
-            start,
-            end,
-        )
-
-        for match in matches:
-            print(
-                f"ID: {match['id']:<7} | "
-                f"Дата: {match['almaty_date']} | "
-                f"Статус: {match['status']}"
-            )
-
-        if count > 100:
-            print(
-                f"\nПоказано 100 из {count} матчей."
-            )
-
-        print("\n" + "=" * 80)
-        print("РЕЗУЛЬТАТ ПРОВЕРКИ")
-        print("=" * 80)
-
-        if count == 0:
-            print(
-                "В локальной базе нет матчей "
-                "в указанном диапазоне."
-            )
-            print(
-                "Нужно проверить актуальность "
-                "расписания в PostgreSQL."
-            )
-        else:
-            print(
-                "Матчи в базе существуют."
-            )
-            print(
-                "Если список /admin/broadcast пуст, "
-                "нужно проверить серверный фильтр."
-            )
-
-    except Exception as error:
-        print(
-            f"\nОШИБКА: {type(error).__name__}: {error}"
-        )
-
+        with os.fdopen(descriptor, "w", encoding="utf-8", newline="") as handle:
+            handle.write(content)
+        os.replace(temporary, path)
     finally:
-        if connection is not None:
-            await connection.close()
+        if os.path.exists(temporary):
+            os.unlink(temporary)
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Добавить стили табло и анимации событий J-LIGA")
+    parser.add_argument("--check", action="store_true", help="Проверить возможность установки без изменений")
+    args = parser.parse_args()
+    try:
+        changes = prepare_changes()
+    except (OSError, UnicodeError, RuntimeError) as error:
+        print(f"ОШИБКА: {error}")
+        return 1
+
+    if not changes:
+        print("Все стили уже подключены. Повторная установка не требуется.")
+        return 0
+    if args.check:
+        for path, _, _ in changes:
+            print(f"Готов к обновлению: {path.relative_to(ROOT)}")
+        print("Проверка завершена. Исходные файлы не изменены.")
+        return 0
+
+    suffix = datetime.now().strftime("%Y%m%d-%H%M%S")
+    backups: list[tuple[Path, Path]] = []
+    try:
+        for path, _, _ in changes:
+            backup = path.with_name(f"{path.name}.bak-theme-{suffix}")
+            if backup.exists():
+                raise RuntimeError(f"Резервная копия уже существует: {backup}")
+            shutil.copy2(path, backup)
+            backups.append((path, backup))
+        for path, _, updated in changes:
+            atomic_write(path, updated)
+            print(f"Подключено: {path.relative_to(ROOT)}")
+    except Exception as error:
+        print(f"ОШИБКА установки: {error}. Восстанавливаю исходные файлы...")
+        for path, backup in backups:
+            try:
+                shutil.copy2(backup, path)
+            except OSError as restore_error:
+                print(f"НЕ УДАЛОСЬ ВОССТАНОВИТЬ {path}: {restore_error}")
+        return 1
+
+    print("Готово. Резервные копии исходных шаблонов сохранены рядом с файлами.")
+    print("Перезапустите FastAPI и откройте /broadcast/studio/<session_id>.")
+    return 0
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    raise SystemExit(main())

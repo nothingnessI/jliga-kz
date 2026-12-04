@@ -1,0 +1,1369 @@
+
+{# J-LIGA Broadcast: независимые визуальные стили #}
+<style id="jliga-visual-profiles">
+body.bt-enhanced #scoreboard {
+    opacity: 0 !important;
+}
+body.bt-enhanced #graphic.bt-manual-event {
+    opacity: 0 !important;
+}
+
+#btScoreboard, #btEvent {
+    position: absolute;
+    pointer-events: none;
+    font-family: Arial, "Noto Sans", sans-serif;
+    color: #fff;
+    font-variant-numeric: tabular-nums;
+}
+#btScoreboard {
+    top: 54px;
+    left: 54px;
+    z-index: 15;
+}
+#btEvent {
+    bottom: 76px;
+    left: 64px;
+    z-index: 25;
+}
+#btScoreboard.bt-off,
+#btEvent.bt-off {
+    display: none !important;
+}
+#btScoreboard *,
+#btEvent * {
+    box-sizing: border-box;
+}
+.bt-name {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+.bt-crest {
+    width: 39px;
+    height: 39px;
+    object-fit: contain;
+    flex: none;
+}
+.bt-clock {
+    font-weight: 900;
+    letter-spacing: .4px;
+}
+.bt-number {
+    font-weight: 950;
+    font-size: 32px;
+    line-height: 1;
+}
+.bt-scoreline {
+    display: flex;
+    align-items: center;
+}
+.bt-scoreline .bt-number {
+    display: inline-block;
+    min-width: 23px;
+    text-align: center;
+}
+.bt-scoreline .bt-dash {
+    opacity: .65;
+    padding: 0 5px;
+}
+.bt-scoreline.bt-hit {
+    animation: bt-hit .6s cubic-bezier(.2,.8,.2,1);
+}
+.bt-event-text {
+    min-width: 0;
+}
+.bt-event-title {
+    font-weight: 950;
+    text-transform: uppercase;
+}
+.bt-event-player {
+    font-weight: 950;
+    overflow-wrap: anywhere;
+}
+.bt-event-sub {
+    opacity: .85;
+}
+.bt-event-minute {
+    font-weight: 950;
+    white-space: nowrap;
+}
+.bt-event-crest {
+    width: 70px;
+    height: 70px;
+    object-fit: contain;
+}
+.bt-card-icon {
+    width: 34px;
+    height: 47px;
+    border-radius: 3px;
+    background: #ffd83d;
+    transform: rotate(-7deg);
+    box-shadow: 0 4px 10px #0006;
+}
+.bt-card-icon.red {
+    background: #e63145;
+}
+.bt-arrows {
+    font-size: 43px;
+    line-height: 1;
+    font-weight: 950;
+}
+.bt-arrows .up {
+    color: #4eff9b;
+}
+.bt-arrows .down {
+    color: #ff6678;
+}
+.bt-goal-word {
+    font-weight: 1000;
+    letter-spacing: 3px;
+}
+.bt-event-anim {
+    animation: bt-event-in .58s cubic-bezier(.18,.85,.19,1) both;
+}
+.bt-event-out {
+    animation: bt-event-out .32s ease-in both;
+}
+@keyframes bt-hit {
+    0%, 100% { transform: scale(1); }
+    45% { transform: scale(1.22); }
+}
+@keyframes bt-event-in {
+    from {
+        opacity: 0;
+        transform: translateX(-90px) scale(.96);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
+@keyframes bt-event-out {
+    to {
+        opacity: 0;
+        transform: translateY(25px);
+    }
+}
+
+/* J-LIGA: угловатая телевизионная графика */
+.bt-jliga .bt-bug {
+    display: flex;
+    height: 75px;
+    filter: drop-shadow(0 7px 13px #0009);
+}
+.bt-jliga .bt-league {
+    display: grid;
+    place-items: center;
+    width: 102px;
+    background: #c9f12d;
+    color: #13203b;
+    font-size: 20px;
+    font-weight: 1000;
+}
+.bt-jliga .bt-team {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    background: #14213e;
+    padding: 0 14px;
+    font-weight: 900;
+    font-size: 22px;
+    min-width: 125px;
+    max-width: 245px;
+}
+.bt-jliga .bt-scoreline {
+    background: #fff;
+    color: #14213e;
+    padding: 0 17px;
+}
+.bt-jliga .bt-clock {
+    display: grid;
+    place-items: center;
+    background: #233a61;
+    min-width: 118px;
+    font-size: 23px;
+}
+.bt-jliga .bt-phase {
+    display: inline-block;
+    margin-left: 102px;
+    background: #c9f12d;
+    color: #14213e;
+    padding: 6px 17px;
+    font-size: 13px;
+    font-weight: 900;
+}
+.bt-jliga .bt-event-shell {
+    width: 800px;
+    background: #15223f;
+    border-left: 9px solid #c9f12d;
+    box-shadow: 0 12px 25px #0009;
+}
+.bt-jliga .bt-event-top {
+    background: #c9f12d;
+    color: #14213e;
+    padding: 12px 25px;
+    font-size: 25px;
+}
+.bt-jliga .bt-event-body {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    padding: 24px 27px;
+    min-height: 150px;
+}
+.bt-jliga .bt-event-player {
+    font-size: 37px;
+}
+.bt-jliga .bt-event-minute {
+    margin-left: auto;
+    color: #c9f12d;
+    font-size: 38px;
+}
+.bt-jliga .bt-goal-word {
+    font-size: 49px;
+}
+
+/* Испанский стиль: светлые модули */
+.bt-laliga .bt-bug {
+    display: flex;
+    align-items: stretch;
+    height: 75px;
+    gap: 3px;
+    filter: drop-shadow(0 5px 15px #0008);
+}
+.bt-laliga .bt-league {
+    width: 63px;
+    display: grid;
+    place-items: center;
+    background: #ff5366;
+    color: white;
+    font-weight: 1000;
+    font-size: 16px;
+    border-radius: 13px 0 0 13px;
+}
+.bt-laliga .bt-team {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #fff;
+    color: #15171e;
+    padding: 0 13px;
+    min-width: 120px;
+    max-width: 230px;
+    font-size: 22px;
+    font-weight: 900;
+}
+.bt-laliga .bt-scoreline {
+    background: #15171e;
+    color: #fff;
+    padding: 0 20px;
+    border-radius: 0 0 12px 12px;
+}
+.bt-laliga .bt-clock {
+    display: grid;
+    place-items: center;
+    background: #fff;
+    color: #15171e;
+    padding: 0 18px;
+    font-size: 23px;
+    border-radius: 0 13px 13px 0;
+}
+.bt-laliga .bt-phase {
+    background: #ff5366;
+    color: #fff;
+    padding: 6px 16px;
+    display: inline-block;
+    margin-left: 65px;
+    font-size: 13px;
+    font-weight: 900;
+    border-radius: 0 0 8px 8px;
+}
+.bt-laliga .bt-event-shell {
+    width: 850px;
+    background: #fff;
+    color: #15171e;
+    border-radius: 18px;
+    overflow: hidden;
+    box-shadow: 0 12px 28px #0009;
+}
+.bt-laliga .bt-event-top {
+    background: #ff5366;
+    color: #fff;
+    padding: 14px 27px;
+    font-size: 23px;
+}
+.bt-laliga .bt-event-body {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    min-height: 158px;
+    padding: 25px 28px;
+}
+.bt-laliga .bt-event-player {
+    font-size: 37px;
+}
+.bt-laliga .bt-event-sub {
+    color: #626876;
+}
+.bt-laliga .bt-event-minute {
+    font-size: 35px;
+    color: #ff5366;
+    margin-left: auto;
+}
+.bt-laliga .bt-goal-word {
+    font-size: 52px;
+}
+.bt-laliga .bt-event-anim {
+    animation: bt-laliga-in .64s cubic-bezier(.12,.8,.2,1) both;
+}
+@keyframes bt-laliga-in {
+    from {
+        opacity: 0;
+        clip-path: inset(0 100% 0 0);
+        transform: translateX(-30px);
+    }
+    to {
+        opacity: 1;
+        clip-path: inset(0 0 0 0);
+        transform: translateX(0);
+    }
+}
+
+/* Немецкий стиль: отдельные блоки и красный маркер */
+.bt-bundesliga .bt-bug {
+    display: flex;
+    height: 72px;
+    filter: drop-shadow(0 5px 13px #0009);
+}
+.bt-bundesliga .bt-league {
+    background: #e7192b;
+    width: 15px;
+    font-size: 0;
+}
+.bt-bundesliga .bt-team {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #161619;
+    padding: 0 15px;
+    font-size: 22px;
+    font-weight: 900;
+    min-width: 122px;
+    max-width: 230px;
+}
+.bt-bundesliga .bt-scoreline {
+    background: #f7f7f7;
+    color: #18181a;
+    padding: 0 18px;
+}
+.bt-bundesliga .bt-clock {
+    background: #e7192b;
+    color: #fff;
+    padding: 0 17px;
+    display: grid;
+    place-items: center;
+    font-size: 23px;
+}
+.bt-bundesliga .bt-phase {
+    display: inline-block;
+    background: #161619;
+    border-top: 4px solid #e7192b;
+    padding: 6px 16px;
+    margin-left: 15px;
+    font-size: 13px;
+    font-weight: 900;
+}
+.bt-bundesliga .bt-event-shell {
+    width: 820px;
+    background: #161619;
+    color: #fff;
+    border-top: 9px solid #e7192b;
+    box-shadow: 0 12px 25px #000a;
+}
+.bt-bundesliga .bt-event-top {
+    padding: 13px 24px;
+    background: #e7192b;
+    color: #fff;
+    font-size: 23px;
+}
+.bt-bundesliga .bt-event-body {
+    display: flex;
+    align-items: center;
+    gap: 23px;
+    padding: 24px 28px;
+    min-height: 150px;
+}
+.bt-bundesliga .bt-event-player {
+    font-size: 36px;
+}
+.bt-bundesliga .bt-event-minute {
+    font-size: 36px;
+    margin-left: auto;
+    color: #ff5364;
+}
+.bt-bundesliga .bt-goal-word {
+    font-size: 50px;
+}
+.bt-bundesliga .bt-event-anim {
+    animation: bt-bundesliga-in .45s steps(7,end) both;
+}
+@keyframes bt-bundesliga-in {
+    from {
+        opacity: 0;
+        transform: translateX(-75px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+/* Английский стиль: вертикальный блок лиги и контрастный счёт */
+.bt-premier .bt-bug {
+    display: flex;
+    align-items: stretch;
+    height: 78px;
+    filter: drop-shadow(0 7px 15px #0009);
+}
+.bt-premier .bt-league {
+    display: grid;
+    place-items: center;
+    background: #3d195b;
+    color: #00ff87;
+    width: 84px;
+    font-weight: 1000;
+    font-size: 17px;
+    letter-spacing: -.5px;
+    border-radius: 12px 0 0 0;
+}
+.bt-premier .bt-team {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: #3d195b;
+    padding: 0 13px;
+    font-weight: 950;
+    font-size: 22px;
+    min-width: 125px;
+    max-width: 230px;
+}
+.bt-premier .bt-scoreline {
+    background: #00ff87;
+    color: #3d195b;
+    padding: 0 17px;
+}
+.bt-premier .bt-clock {
+    background: #3d195b;
+    color: #fff;
+    display: grid;
+    place-items: center;
+    padding: 0 15px;
+    font-size: 22px;
+    border-radius: 0 12px 0 0;
+}
+.bt-premier .bt-phase {
+    display: inline-block;
+    background: #00ff87;
+    color: #3d195b;
+    margin-left: 84px;
+    padding: 6px 17px;
+    font-size: 13px;
+    font-weight: 950;
+}
+.bt-premier .bt-event-shell {
+    width: 850px;
+    background: #3d195b;
+    color: #fff;
+    box-shadow: 0 12px 27px #0009;
+    border-radius: 14px;
+    overflow: hidden;
+}
+.bt-premier .bt-event-top {
+    background: #00ff87;
+    color: #3d195b;
+    padding: 13px 26px;
+    font-size: 24px;
+}
+.bt-premier .bt-event-body {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    padding: 26px 28px;
+    min-height: 165px;
+}
+.bt-premier .bt-event-player {
+    font-size: 38px;
+}
+.bt-premier .bt-event-minute {
+    font-size: 37px;
+    color: #00ff87;
+    margin-left: auto;
+}
+.bt-premier .bt-goal-word {
+    font-size: 51px;
+}
+.bt-premier .bt-event-anim {
+    animation: bt-premier-in .62s cubic-bezier(.17,.85,.23,1) both;
+}
+@keyframes bt-premier-in {
+    from {
+        opacity: 0;
+        transform: translateX(-120px) skewX(-7deg);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0) skewX(0);
+    }
+}
+
+/* Еврокубковый стиль: симметрия, градиенты и тонкие линии */
+.bt-champions .bt-bug {
+    display: flex;
+    height: 75px;
+    background: linear-gradient(130deg,#102b5c,#061735);
+    border: 1px solid #5475a4;
+    border-bottom: 3px solid #f0d68c;
+    border-radius: 8px;
+    overflow: hidden;
+    filter: drop-shadow(0 8px 18px #0009);
+}
+.bt-champions .bt-league {
+    width: 75px;
+    display: grid;
+    place-items: center;
+    color: #f0d68c;
+    font-weight: 950;
+    font-size: 14px;
+    border-right: 1px solid #5c7aa4;
+}
+.bt-champions .bt-team {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 128px;
+    max-width: 230px;
+    padding: 0 14px;
+    font-size: 22px;
+    font-weight: 900;
+}
+.bt-champions .bt-scoreline {
+    background: #eaf0fa;
+    color: #071c42;
+    padding: 0 19px;
+}
+.bt-champions .bt-clock {
+    display: grid;
+    place-items: center;
+    padding: 0 18px;
+    font-size: 23px;
+    border-left: 1px solid #5c7aa4;
+}
+.bt-champions .bt-phase {
+    display: inline-block;
+    margin-left: 75px;
+    padding: 7px 15px;
+    background: #0a214c;
+    color: #f0d68c;
+    font-size: 13px;
+    font-weight: 850;
+    letter-spacing: 1px;
+}
+.bt-champions .bt-event-shell {
+    width: 860px;
+    background: linear-gradient(130deg,#102f66,#061633);
+    border: 1px solid #6d8fb9;
+    border-bottom: 5px solid #f0d68c;
+    border-radius: 10px;
+    box-shadow: 0 12px 30px #0009;
+}
+.bt-champions .bt-event-top {
+    padding: 17px 29px;
+    color: #f0d68c;
+    border-bottom: 1px solid #5878a7;
+    font-size: 24px;
+}
+.bt-champions .bt-event-body {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    min-height: 175px;
+    padding: 27px 30px;
+}
+.bt-champions .bt-event-player {
+    font-size: 38px;
+}
+.bt-champions .bt-event-minute {
+    margin-left: auto;
+    color: #f0d68c;
+    font-size: 37px;
+}
+.bt-champions .bt-goal-word {
+    font-size: 53px;
+}
+.bt-champions .bt-event-anim {
+    animation: bt-champions-in .72s ease-out both;
+}
+@keyframes bt-champions-in {
+    from {
+        opacity: 0;
+        filter: blur(9px);
+        transform: scale(.88);
+    }
+    70% {
+        filter: blur(0);
+        transform: scale(1.03);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1);
+    }
+}
+
+/* Особое расположение событий */
+#btEvent.bt-premier.bt-goal {
+    top: 149px;
+    left: 54px;
+    bottom: auto;
+}
+#btEvent.bt-premier.bt-goal .bt-event-shell {
+    width: 625px;
+    border-radius: 0 0 14px 14px;
+}
+#btEvent.bt-premier.bt-goal .bt-event-body {
+    min-height: 120px;
+    padding: 16px 22px;
+}
+#btEvent.bt-premier.bt-goal .bt-event-player {
+    font-size: 29px;
+}
+#btEvent.bt-premier.bt-goal .bt-event-top {
+    padding: 10px 20px;
+}
+#btEvent.bt-premier.bt-goal .bt-goal-word {
+    font-size: 36px;
+}
+#btEvent.bt-premier.bt-goal .bt-event-crest {
+    width: 52px;
+    height: 52px;
+}
+
+#btEvent.bt-laliga.bt-goal {
+    top: 145px;
+    left: 120px;
+    bottom: auto;
+}
+#btEvent.bt-laliga.bt-goal .bt-event-shell {
+    width: 685px;
+}
+#btEvent.bt-laliga.bt-goal .bt-event-body {
+    min-height: 125px;
+    padding: 16px 22px;
+}
+#btEvent.bt-laliga.bt-goal .bt-event-player {
+    font-size: 30px;
+}
+#btEvent.bt-laliga.bt-goal .bt-goal-word {
+    font-size: 38px;
+}
+
+#btEvent.bt-bundesliga.bt-yellow,
+#btEvent.bt-bundesliga.bt-red {
+    top: 54px;
+    left: 54px;
+    bottom: auto;
+}
+#btEvent.bt-bundesliga.bt-yellow .bt-event-shell,
+#btEvent.bt-bundesliga.bt-red .bt-event-shell {
+    width: 700px;
+}
+body.bt-bundesliga-card #btScoreboard {
+    opacity: 0;
+}
+
+/* Общие детали событий */
+#btEvent .bt-event-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    font-weight: 950;
+    letter-spacing: 1px;
+}
+#btEvent .bt-event-body .bt-event-text {
+    flex: 1;
+}
+#btEvent .bt-event-sub {
+    font-size: 19px;
+    margin-top: 7px;
+}
+#btEvent .bt-event-team {
+    font-size: 20px;
+    opacity: .85;
+    margin-top: 7px;
+}
+#btEvent .bt-event-icon {
+    font-size: 57px;
+    line-height: 1;
+    min-width: 72px;
+    text-align: center;
+}
+#btEvent .bt-event-top.bt-yellow {
+    background: #ffd83d;
+    color: #171717;
+}
+#btEvent .bt-event-top.bt-red {
+    background: #e63145;
+    color: #fff;
+}
+#btEvent .bt-event-top.bt-substitution {
+    background: #245c90;
+    color: #fff;
+}
+@media (prefers-reduced-motion: reduce) {
+    #btEvent .bt-event-anim,
+    #btEvent .bt-event-out,
+    #btScoreboard .bt-hit {
+        animation: none !important;
+    }
+}
+</style>
+
+<script id="jliga-visual-profiles-script">
+(() => {
+    "use strict";
+
+    const params = new URLSearchParams(location.search);
+    const profiles = new Set([
+        "jliga",
+        "laliga",
+        "bundesliga",
+        "premier",
+        "champions"
+    ]);
+
+    const profile = (
+        params.get("style") || "original"
+    ).toLowerCase();
+
+    if (!profiles.has(profile)) return;
+
+    const scene = document.getElementById("scene");
+    const original = document.getElementById("scoreboard");
+    const originalGraphic = document.getElementById("graphic");
+
+    if (!scene || !original || !originalGraphic) return;
+
+    document.body.classList.add("bt-enhanced");
+
+    const scorebug = document.createElement("div");
+    scorebug.id = "btScoreboard";
+    scorebug.className = `bt-${profile} bt-off`;
+
+    const leagueNames = {
+        jliga: "J-LIGA",
+        laliga: "LIGA",
+        bundesliga: "",
+        premier: "PL",
+        champions: "UCL"
+    };
+
+    scorebug.innerHTML = `
+        <div class="bt-bug">
+            <div class="bt-league">${leagueNames[profile]}</div>
+            <div class="bt-team">
+                <img class="bt-crest" data-bt="home-logo" alt="">
+                <span class="bt-name" data-bt="home-name">HOME</span>
+            </div>
+            <div class="bt-scoreline">
+                <span class="bt-number" data-bt="home-score">0</span>
+                <span class="bt-dash">:</span>
+                <span class="bt-number" data-bt="away-score">0</span>
+            </div>
+            <div class="bt-team">
+                <img class="bt-crest" data-bt="away-logo" alt="">
+                <span class="bt-name" data-bt="away-name">AWAY</span>
+            </div>
+            <div class="bt-clock" data-bt="clock">00:00</div>
+        </div>
+        <div class="bt-phase" data-bt="phase">ДО МАТЧА</div>
+    `;
+
+    scene.append(scorebug);
+
+    const eventPanel = document.createElement("div");
+    eventPanel.id = "btEvent";
+    eventPanel.className = `bt-${profile} bt-off`;
+    scene.append(eventPanel);
+
+    const get = key =>
+        scorebug.querySelector(`[data-bt="${key}"]`);
+
+    const safeText = (value, fallback = "") =>
+        String(value ?? fallback);
+
+    const labels = {
+        goal: ["ГОЛ!", "goal"],
+        penalty_goal: ["ГОЛ С ПЕНАЛЬТИ!", "goal"],
+        own_goal: ["АВТОГОЛ", "goal"],
+        yellow_card: ["ЖЁЛТАЯ КАРТОЧКА", "yellow"],
+        red_card: ["КРАСНАЯ КАРТОЧКА", "red"],
+        substitution: ["ЗАМЕНА", "substitution"],
+        substitution_in: ["ЗАМЕНА", "substitution"],
+        substitution_out: ["ЗАМЕНА", "substitution"]
+    };
+
+    const demo = (
+        params.get("demo") || ""
+    ).toLowerCase();
+
+    const automatic = params.get("auto_events") === "1";
+
+    let lastScore = null;
+    let manualKey = null;
+    let primed = false;
+    let matchKey = null;
+    let autoActive = false;
+    let autoTimer = null;
+    let leaveTimer = null;
+
+    const seen = new Set();
+    const queue = [];
+
+    function model() {
+        try {
+            return typeof state === "object" ? state : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function data() {
+        try {
+            return typeof snapshot === "object" ? snapshot : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function el(id) {
+        return document.getElementById(id);
+    }
+
+    function setText(key, value) {
+        const target = get(key);
+        const next = safeText(value);
+
+        if (target && target.textContent !== next) {
+            target.textContent = next;
+        }
+    }
+
+    function logo(key, fromId) {
+        const src = el(fromId)?.getAttribute("src") || "";
+        const image = get(key);
+
+        if (!image) return;
+
+        if (!src) {
+            image.hidden = true;
+            image.removeAttribute("src");
+            return;
+        }
+
+        image.hidden = false;
+
+        if (image.getAttribute("src") !== src) {
+            image.setAttribute("src", src);
+        }
+    }
+
+    function isVisible() {
+        const s = model();
+
+        return Boolean(
+            s &&
+            !original.classList.contains("hidden") &&
+            !(
+                params.get("onair") === "1" &&
+                !s.is_active
+            )
+        );
+    }
+
+    function syncScore() {
+        const visible = isVisible();
+        scorebug.classList.toggle("bt-off", !visible);
+
+        if (!visible) return;
+
+        const fields = [
+            ["home-name", "home"],
+            ["away-name", "away"],
+            ["home-score", "homeScore"],
+            ["away-score", "awayScore"],
+            ["clock", "clock"],
+            ["phase", "phase"]
+        ];
+
+        for (const [key, id] of fields) {
+            setText(key, el(id)?.textContent?.trim());
+        }
+
+        logo("home-logo", "homeLogo");
+        logo("away-logo", "awayLogo");
+
+        const score = (
+            get("home-score").textContent +
+            ":" +
+            get("away-score").textContent
+        );
+
+        if (lastScore !== null && lastScore !== score) {
+            const line = scorebug.querySelector(".bt-scoreline");
+
+            line.classList.remove("bt-hit");
+            void line.offsetWidth;
+            line.classList.add("bt-hit");
+        }
+
+        lastScore = score;
+    }
+
+    function playerFromRoster(id) {
+        const teams = data()?.teams;
+
+        for (const side of ["home", "away"]) {
+            const players = teams?.[side]?.players;
+
+            const player = Array.isArray(players)
+                ? players.find(
+                    p => String(p.id) === String(id)
+                )
+                : null;
+
+            if (player) {
+                return player.name || player.full_name || "";
+            }
+        }
+
+        return "";
+    }
+
+    function normalize(raw) {
+        const kind = safeText(
+            raw.event_type || raw.type
+        ).toLowerCase();
+
+        const entry = labels[kind];
+
+        if (!entry) return null;
+
+        const teams = data()?.teams;
+        let side = "";
+
+        for (const item of ["home", "away"]) {
+            if (
+                String(teams?.[item]?.id) ===
+                String(raw.team_id)
+            ) {
+                side = item;
+            }
+        }
+
+        const team = teams?.[side] || {};
+
+        const added = Number(
+            raw.additional_minute || raw.extra_minute || 0
+        );
+
+        const minute = raw.minute == null
+            ? ""
+            : `${raw.minute}${
+                added > 0 ? `+${added}` : ""
+            }′`;
+
+        return {
+            kind: entry[1],
+            title: raw.text || entry[0],
+            player:
+                raw.player_name ||
+                raw.player_in_name ||
+                raw.player_in ||
+                playerFromRoster(raw.player_id) ||
+                "СОБЫТИЕ МАТЧА",
+            outgoing:
+                raw.player_out_name ||
+                raw.player_out ||
+                "",
+            team:
+                raw.team_name ||
+                team.name ||
+                "",
+            logo:
+                raw.team_logo_url ||
+                team.logo_url ||
+                "",
+            minute
+        };
+    }
+
+    function make(tag, className, value) {
+        const element = document.createElement(tag);
+        element.className = className;
+
+        if (value !== undefined && value !== null) {
+            element.textContent = safeText(value);
+        }
+
+        return element;
+    }
+
+    function draw(raw) {
+        const event = normalize(raw);
+
+        if (!event) return;
+
+        eventPanel.replaceChildren();
+        eventPanel.className =
+            `bt-${profile} bt-${event.kind} bt-event-anim`;
+
+        document.body.classList.toggle(
+            "bt-bundesliga-card",
+            profile === "bundesliga" &&
+            ["yellow", "red"].includes(event.kind)
+        );
+
+        const shell = make("div", "bt-event-shell");
+
+        const top = make(
+            "div",
+            `bt-event-top bt-${event.kind}`
+        );
+
+        top.append(
+            make("span", "bt-event-title", event.title)
+        );
+
+        if (event.kind === "goal") {
+            top.append(
+                make("span", "bt-goal-word", "GOAL")
+            );
+        }
+
+        shell.append(top);
+
+        const body = make("div", "bt-event-body");
+        const icon = make("div", "bt-event-icon");
+
+        if (event.logo) {
+            const image = make("img", "bt-event-crest");
+
+            try {
+                const url = new URL(
+                    event.logo,
+                    location.href
+                );
+
+                if (
+                    ["http:", "https:"].includes(url.protocol)
+                ) {
+                    image.src = url.href;
+                }
+            } catch {
+                // Оставляем стандартный значок.
+            }
+
+            if (image.src) {
+                icon.append(image);
+            }
+        }
+
+        if (!icon.children.length) {
+            if (
+                event.kind === "yellow" ||
+                event.kind === "red"
+            ) {
+                icon.append(
+                    make(
+                        "div",
+                        `bt-card-icon ${
+                            event.kind === "red" ? "red" : ""
+                        }`
+                    )
+                );
+            } else if (event.kind === "substitution") {
+                const arrows = make("div", "bt-arrows");
+
+                arrows.append(
+                    make("span", "up", "↑"),
+                    make("span", "down", "↓")
+                );
+
+                icon.append(arrows);
+            } else {
+                icon.textContent = "⚽";
+            }
+        }
+
+        body.append(icon);
+
+        const info = make("div", "bt-event-text");
+
+        info.append(
+            make("div", "bt-event-player", event.player)
+        );
+
+        if (event.outgoing) {
+            info.append(
+                make(
+                    "div",
+                    "bt-event-sub",
+                    `Вместо: ${event.outgoing}`
+                )
+            );
+        }
+
+        if (event.team) {
+            info.append(
+                make("div", "bt-event-team", event.team)
+            );
+        }
+
+        body.append(
+            info,
+            make("div", "bt-event-minute", event.minute)
+        );
+
+        shell.append(body);
+        eventPanel.append(shell);
+    }
+
+    function hideEvent() {
+        eventPanel.className = `bt-${profile} bt-off`;
+
+        document.body.classList.remove(
+            "bt-bundesliga-card"
+        );
+
+        eventPanel.replaceChildren();
+    }
+
+    function manualEvent() {
+        const s = model();
+
+        const type = safeText(
+            s?.active_graphic
+        ).toLowerCase();
+
+        const manual = Boolean(
+            labels[type] &&
+            type !== "substitution_in" &&
+            type !== "substitution_out" &&
+            !originalGraphic.classList.contains("hidden") &&
+            !(
+                params.get("onair") === "1" &&
+                !s?.is_active
+            )
+        );
+
+        originalGraphic.classList.toggle(
+            "bt-manual-event",
+            manual
+        );
+
+        if (!manual) {
+            if (manualKey !== null) {
+                manualKey = null;
+
+                if (!autoActive) {
+                    hideEvent();
+                }
+            }
+
+            return false;
+        }
+
+        const key =
+            `${s.revision}:${type}:` +
+            JSON.stringify(s.graphic_payload || {});
+
+        if (key !== manualKey) {
+            manualKey = key;
+            autoActive = false;
+            clearTimeout(autoTimer);
+
+            draw({
+                ...s.graphic_payload,
+                event_type: type
+            });
+        }
+
+        return true;
+    }
+
+    function eventId(event) {
+        if (event.id != null) {
+            return `id:${event.id}`;
+        }
+
+        if (event.event_id != null) {
+            return `event:${event.event_id}`;
+        }
+
+        return JSON.stringify([
+            event.event_type,
+            event.team_id,
+            event.player_id,
+            event.minute,
+            event.created_at,
+            event.player_in_id,
+            event.player_out_id
+        ]);
+    }
+
+    function scanEvents() {
+        const s = model();
+        const snap = data();
+
+        const id = String(
+            s?.match_id ?? snap?.match?.id ?? ""
+        );
+
+        if (id !== matchKey) {
+            matchKey = id;
+            primed = false;
+            seen.clear();
+            queue.length = 0;
+            autoActive = false;
+            clearTimeout(autoTimer);
+            hideEvent();
+        }
+
+        if (
+            !automatic ||
+            !Array.isArray(snap?.events)
+        ) {
+            return;
+        }
+
+        if (!primed) {
+            snap.events.forEach(
+                event => seen.add(eventId(event))
+            );
+
+            primed = true;
+            return;
+        }
+
+        const fresh = [];
+
+        for (const event of snap.events) {
+            const key = eventId(event);
+
+            if (seen.has(key)) continue;
+
+            seen.add(key);
+
+            const kind = safeText(
+                event.event_type
+            ).toLowerCase();
+
+            if (
+                labels[kind] &&
+                kind !== "substitution_out"
+            ) {
+                fresh.push(event);
+            }
+        }
+
+        fresh.reverse();
+
+        for (const event of fresh) {
+            if (queue.length < 10) {
+                queue.push(event);
+            }
+        }
+    }
+
+    function pump() {
+        const s = model();
+
+        if (
+            !automatic ||
+            !s ||
+            autoActive ||
+            !queue.length ||
+            manualKey !== null
+        ) {
+            return;
+        }
+
+        if (
+            s.active_graphic &&
+            s.active_graphic !== "NONE"
+        ) {
+            return;
+        }
+
+        if (
+            params.get("onair") === "1" &&
+            !s.is_active
+        ) {
+            return;
+        }
+
+        if (params.get("layer") === "scoreboard") {
+            return;
+        }
+
+        const next = queue.shift();
+
+        draw(next);
+        autoActive = true;
+
+        clearTimeout(autoTimer);
+
+        autoTimer = setTimeout(() => {
+            eventPanel.classList.add("bt-event-out");
+
+            leaveTimer = setTimeout(() => {
+                autoActive = false;
+                hideEvent();
+                pump();
+            }, 340);
+        }, 6200);
+    }
+
+    const isDemo = Boolean(
+        labels[demo] &&
+        params.get("onair") !== "1"
+    );
+
+    if (isDemo) {
+        draw({
+            event_type: demo,
+            player_name: "Александр Иванов",
+            player_out_name:
+                demo.includes("substitution")
+                    ? "Максим Петров"
+                    : "",
+            team_name: "J-LIGA FC",
+            minute: 67
+        });
+    }
+
+    setInterval(() => {
+        try {
+            syncScore();
+
+            if (!isDemo) {
+                scanEvents();
+                manualEvent();
+                pump();
+            }
+        } catch (error) {
+            console.warn("J-LIGA graphics:", error);
+        }
+    }, 200);
+})();
+</script>
