@@ -5,10 +5,16 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="7e289f6c-8968-49f0-ac18-b3bedd7dea2b" name="Changes" comment="">
+      <change afterPath="$PROJECT_DIR$/alembic/versions/c9f7a2d41e60_tournament_stages.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/api/v1/tournament_builder.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/models/tournament_structure.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/services/tournament_qualifiers.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/services/tournament_rounds.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/services/tournament_stage_service.py" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/app/templates/admin_tournament_builder.html" afterDir="false" />
+      <change afterPath="$PROJECT_DIR$/install_tournament_builder.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/v1/endpoints/coach.py" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/v1/endpoints/coach.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/v1/pages.py" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/v1/pages.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/admin_disqualifications.html" beforeDir="false" afterPath="$PROJECT_DIR$/app/templates/admin_disqualifications.html" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/templates/base.html" beforeDir="false" afterPath="$PROJECT_DIR$/app/templates/base.html" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -40,9 +46,9 @@
     <option name="RECENT_TEMPLATES">
       <list>
         <option value="CSS File" />
+        <option value="JavaScript File" />
         <option value="HTML File" />
         <option value="Python Script" />
-        <option value="JavaScript File" />
       </list>
     </option>
   </component>
@@ -51,61 +57,61 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.0" />
-      <entry key="MS500" value="1.0" />
-      <entry key="S2" value="1.0000008913441285" />
-      <entry key="S5" value="1.0104820887268056" />
-      <entry key="S10" value="1.3503377935864775" />
-      <entry key="S30" value="11.668656951269705" />
-      <entry key="S60" value="34.51190452864369" />
-      <entry key="M2" value="63.24654820663126" />
-      <entry key="M5" value="92.85213786208504" />
-      <entry key="M10" value="106.74731379456695" />
-      <entry key="M15" value="113.46868778917833" />
-      <entry key="M30" value="133.59155257530216" />
-      <entry key="H1" value="179.54075489585688" />
-      <entry key="H2" value="249.81944561129197" />
-      <entry key="H4" value="344.5626513074727" />
-      <entry key="D1" value="1237.8902898701392" />
-      <entry key="W1" value="4393.019495928684" />
+      <entry key="MS100" value="1.7140714918017554" />
+      <entry key="MS500" value="3.6410254799641617" />
+      <entry key="S2" value="7.800541680948253" />
+      <entry key="S5" value="14.051913461312228" />
+      <entry key="S10" value="23.922807254486695" />
+      <entry key="S30" value="47.96624046638108" />
+      <entry key="S60" value="61.284509442920125" />
+      <entry key="M2" value="70.75292900167749" />
+      <entry key="M5" value="90.84360761362971" />
+      <entry key="M10" value="120.76283610678469" />
+      <entry key="M15" value="140.45848644420016" />
+      <entry key="M30" value="178.18544047249475" />
+      <entry key="H1" value="234.36105457824584" />
+      <entry key="H2" value="311.9887460266375" />
+      <entry key="H4" value="412.36543217352323" />
+      <entry key="D1" value="1310.904154767493" />
+      <entry key="W1" value="4469.96563705891" />
     </decayedCancelled>
     <decayedSelected>
-      <entry key="MS100" value="1.694679235447786E-125" />
-      <entry key="MS500" value="1.1646357129299733E-25" />
-      <entry key="S2" value="8.545206298815791E-7" />
-      <entry key="S5" value="0.006246953539994032" />
-      <entry key="S10" value="0.14573733082546175" />
-      <entry key="S30" value="1.4450321566663145" />
-      <entry key="S60" value="2.664314946013123" />
-      <entry key="M2" value="3.64518474217209" />
-      <entry key="M5" value="4.603831487564421" />
-      <entry key="M10" value="5.471357701967508" />
-      <entry key="M15" value="6.0488539910817325" />
-      <entry key="M30" value="7.446276576149361" />
-      <entry key="H1" value="10.144850336201454" />
-      <entry key="H2" value="13.800785368675882" />
-      <entry key="H4" value="18.553876158954047" />
-      <entry key="D1" value="56.197664327581435" />
-      <entry key="W1" value="230.35774278527035" />
+      <entry key="MS100" value="0.0" />
+      <entry key="MS500" value="0.0" />
+      <entry key="S2" value="5.697838788058037E-128" />
+      <entry key="S5" value="2.1147708632314018E-51" />
+      <entry key="S10" value="8.479462663621138E-26" />
+      <entry key="S30" value="1.2063593243320157E-8" />
+      <entry key="S60" value="2.434361931400001E-4" />
+      <entry key="M2" value="0.03484330457138263" />
+      <entry key="M5" value="0.7166041786514441" />
+      <entry key="M10" value="2.1586143873352817" />
+      <entry key="M15" value="3.2538166262530166" />
+      <entry key="M30" value="5.461339178049432" />
+      <entry key="H1" value="8.688116534599198" />
+      <entry key="H2" value="12.771555597141209" />
+      <entry key="H4" value="17.84862034250344" />
+      <entry key="D1" value="55.83586719599395" />
+      <entry key="W1" value="230.14529459727106" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="0.028164076956588444" />
-      <entry key="MS500" value="0.4897101487934634" />
-      <entry key="S2" value="0.8365375460336647" />
-      <entry key="S5" value="0.9458767785555258" />
-      <entry key="S10" value="1.4353510783486987" />
-      <entry key="S30" value="13.006784499806773" />
-      <entry key="S60" value="37.077993146933444" />
-      <entry key="M2" value="66.82336997681472" />
-      <entry key="M5" value="97.42056771240293" />
-      <entry key="M10" value="112.19710553814826" />
-      <entry key="M15" value="119.50142131977839" />
-      <entry key="M30" value="141.02772448888646" />
-      <entry key="H1" value="189.67872833335028" />
-      <entry key="H2" value="263.61562019577303" />
-      <entry key="H4" value="363.11336211399725" />
-      <entry key="D1" value="1294.0858886009535" />
-      <entry key="W1" value="4623.375742692606" />
+      <entry key="MS100" value="1.478644539640911" />
+      <entry key="MS500" value="3.5262717463633466" />
+      <entry key="S2" value="7.7541413636824545" />
+      <entry key="S5" value="14.025871358850894" />
+      <entry key="S10" value="23.90464184773061" />
+      <entry key="S30" value="47.95523894383529" />
+      <entry key="S60" value="61.277703560326806" />
+      <entry key="M2" value="70.78306486337412" />
+      <entry key="M5" value="91.55292625740266" />
+      <entry key="M10" value="122.91202646621495" />
+      <entry key="M15" value="143.7030146713193" />
+      <entry key="M30" value="183.6390568836401" />
+      <entry key="H1" value="243.04312502512482" />
+      <entry key="H2" value="324.7559561600917" />
+      <entry key="H4" value="430.2109681601047" />
+      <entry key="D1" value="1366.7379631039212" />
+      <entry key="W1" value="4700.109436077079" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">
@@ -123,57 +129,58 @@
     <option name="hideEmptyMiddlePackages" value="true" />
     <option name="showLibraryContents" value="true" />
   </component>
-  <component name="PropertiesComponent">{
-  &quot;keyToString&quot;: {
-    &quot;DefaultHtmlFileTemplate&quot;: &quot;HTML File&quot;,
-    &quot;JavaScript Debug.admin_match_form.html.executor&quot;: &quot;Run&quot;,
-    &quot;JavaScript Debug.index.html.executor&quot;: &quot;Run&quot;,
-    &quot;JavaScript Debug.matches.html.executor&quot;: &quot;Run&quot;,
-    &quot;JavaScript Debug.players_list.html.executor&quot;: &quot;Run&quot;,
-    &quot;JavaScript Debug.tournament_detail.html.executor&quot;: &quot;Run&quot;,
-    &quot;ModuleVcsDetector.initialDetectionPerformed&quot;: &quot;true&quot;,
-    &quot;Python tests.Python tests in parser.py.executor&quot;: &quot;Run&quot;,
-    &quot;Python.check.executor&quot;: &quot;Run&quot;,
-    &quot;Python.conftest.executor&quot;: &quot;Run&quot;,
-    &quot;Python.create_admin.executor&quot;: &quot;Run&quot;,
-    &quot;Python.install_jliga_grouped_view.executor&quot;: &quot;Run&quot;,
-    &quot;Python.main.executor&quot;: &quot;Run&quot;,
-    &quot;Python.news.executor&quot;: &quot;Run&quot;,
-    &quot;Python.pages.executor&quot;: &quot;Run&quot;,
-    &quot;Python.parser.executor&quot;: &quot;Run&quot;,
-    &quot;Python.parser_1.executor&quot;: &quot;Run&quot;,
-    &quot;Python.parser_2.executor&quot;: &quot;Run&quot;,
-    &quot;Python.parser_tables.executor&quot;: &quot;Run&quot;,
-    &quot;Python.script.executor&quot;: &quot;Run&quot;,
-    &quot;Python.tournament.executor&quot;: &quot;Run&quot;,
-    &quot;Python.tournaments.executor&quot;: &quot;Run&quot;,
-    &quot;Python.update_stadium.executor&quot;: &quot;Run&quot;,
-    &quot;RunOnceActivity.ShowReadmeOnStart&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.git.unshallow&quot;: &quot;true&quot;,
-    &quot;RunOnceActivity.typescript.service.memoryLimit.init&quot;: &quot;true&quot;,
-    &quot;codeWithMe.voiceChat.enabledByDefault&quot;: &quot;false&quot;,
-    &quot;com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1&quot;: &quot;true&quot;,
-    &quot;git-widget-placeholder&quot;: &quot;main&quot;,
-    &quot;junie.onboarding.icon.badge.shown&quot;: &quot;true&quot;,
-    &quot;last_opened_file_path&quot;: &quot;C:/Users/imran/PycharmProjects/jliga-kz&quot;,
-    &quot;list.type.of.created.stylesheet&quot;: &quot;CSS&quot;,
-    &quot;node.js.detected.package.eslint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.jshint&quot;: &quot;true&quot;,
-    &quot;node.js.detected.package.tslint&quot;: &quot;true&quot;,
-    &quot;node.js.selected.package.eslint&quot;: &quot;(autodetect)&quot;,
-    &quot;node.js.selected.package.jshint&quot;: &quot;&quot;,
-    &quot;node.js.selected.package.tslint&quot;: &quot;(autodetect)&quot;,
-    &quot;nodejs_package_manager_path&quot;: &quot;npm&quot;,
-    &quot;python.packages.toolwindow.project.migrated.to.right.top.v2&quot;: &quot;true&quot;,
-    &quot;settings.editor.selected.configurable&quot;: &quot;editor.preferences.fonts.default&quot;,
-    &quot;to.speed.mode.migration.done&quot;: &quot;true&quot;
+  <component name="PropertiesComponent"><![CDATA[{
+  "keyToString": {
+    "DefaultHtmlFileTemplate": "HTML File",
+    "JavaScript Debug.admin_match_form.html.executor": "Run",
+    "JavaScript Debug.index.html.executor": "Run",
+    "JavaScript Debug.matches.html.executor": "Run",
+    "JavaScript Debug.players_list.html.executor": "Run",
+    "JavaScript Debug.tournament_detail.html.executor": "Run",
+    "ModuleVcsDetector.initialDetectionPerformed": "true",
+    "Python tests.Python tests in parser.py.executor": "Run",
+    "Python.check.executor": "Run",
+    "Python.conftest.executor": "Run",
+    "Python.create_admin.executor": "Run",
+    "Python.install_jliga_grouped_view.executor": "Run",
+    "Python.install_tournament_builder.executor": "Run",
+    "Python.main.executor": "Run",
+    "Python.news.executor": "Run",
+    "Python.pages.executor": "Run",
+    "Python.parser.executor": "Run",
+    "Python.parser_1.executor": "Run",
+    "Python.parser_2.executor": "Run",
+    "Python.parser_tables.executor": "Run",
+    "Python.script.executor": "Run",
+    "Python.tournament.executor": "Run",
+    "Python.tournaments.executor": "Run",
+    "Python.update_stadium.executor": "Run",
+    "RunOnceActivity.ShowReadmeOnStart": "true",
+    "RunOnceActivity.git.unshallow": "true",
+    "RunOnceActivity.typescript.service.memoryLimit.init": "true",
+    "codeWithMe.voiceChat.enabledByDefault": "false",
+    "com.intellij.ml.llm.matterhorn.ej.ui.settings.DefaultModelSelectionForGA.v1": "true",
+    "git-widget-placeholder": "main",
+    "junie.onboarding.icon.badge.shown": "true",
+    "last_opened_file_path": "C:/Users/imran/PycharmProjects/jliga-kz",
+    "list.type.of.created.stylesheet": "CSS",
+    "node.js.detected.package.eslint": "true",
+    "node.js.detected.package.jshint": "true",
+    "node.js.detected.package.tslint": "true",
+    "node.js.selected.package.eslint": "(autodetect)",
+    "node.js.selected.package.jshint": "",
+    "node.js.selected.package.tslint": "(autodetect)",
+    "nodejs_package_manager_path": "npm",
+    "python.packages.toolwindow.project.migrated.to.right.top.v2": "true",
+    "settings.editor.selected.configurable": "editor.preferences.fonts.default",
+    "to.speed.mode.migration.done": "true"
   },
-  &quot;keyToStringList&quot;: {
-    &quot;DatabaseDriversLRU&quot;: [
-      &quot;postgresql&quot;
+  "keyToStringList": {
+    "DatabaseDriversLRU": [
+      "postgresql"
     ]
   }
-}</component>
+}]]></component>
   <component name="RecentsManager">
     <key name="CopyFile.RECENT_KEYS">
       <recent name="C:\Users\imran\PycharmProjects\jliga-kz" />

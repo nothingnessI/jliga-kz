@@ -1,0 +1,977 @@
+
+{% extends "admin_base.html" %}
+{% block admin_content %}
+
+<style>
+.tb-wrap {
+    --tb-navy: #17344e;
+    --tb-blue: #245c94;
+    --tb-red: #d62f40;
+    --tb-line: #e2e9f2;
+    max-width: 1450px;
+    margin: auto;
+    color: #20354d;
+}
+.tb-hero {
+    background: linear-gradient(125deg, #122b44, #245778);
+    color: #fff;
+    border-radius: 22px;
+    padding: 27px 30px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    flex-wrap: wrap;
+}
+.tb-hero h1 {
+    font-size: clamp(22px, 2.7vw, 32px);
+    font-weight: 800;
+    margin: 5px 0;
+}
+.tb-kicker {
+    color: #b9d6ef;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+.tb-panel {
+    background: #fff;
+    border: 1px solid var(--tb-line);
+    border-radius: 17px;
+    box-shadow: 0 6px 24px rgba(23, 52, 78, .04);
+    margin: 18px 0;
+    overflow: hidden;
+}
+.tb-panel-head {
+    padding: 19px 22px;
+    border-bottom: 1px solid var(--tb-line);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+.tb-panel-head h2 {
+    font-size: 18px;
+    font-weight: 800;
+    margin: 0;
+}
+.tb-panel-body {
+    padding: 20px 22px;
+}
+.tb-stage {
+    border-left: 5px solid var(--tb-blue);
+}
+.tb-stage[data-kind="knockout"] {
+    border-left-color: var(--tb-red);
+}
+.tb-stage[data-kind="groups"] {
+    border-left-color: #169c88;
+}
+.tb-muted {
+    color: #73849a;
+    font-size: 12px;
+}
+.tb-type {
+    font-size: 11px;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+    font-weight: 800;
+    color: #4b6886;
+    background: #eaf2fa;
+    padding: 7px 10px;
+    border-radius: 9px;
+}
+.tb-section-title {
+    font-size: 13px;
+    font-weight: 800;
+    text-transform: uppercase;
+    letter-spacing: .45px;
+    color: #667c93;
+    margin: 0 0 12px;
+}
+.tb-row {
+    display: flex;
+    gap: 10px;
+    align-items: end;
+    flex-wrap: wrap;
+}
+.tb-row .form-control,
+.tb-row .form-select {
+    min-height: 42px;
+    font-size: 14px;
+}
+.tb-row .btn {
+    min-height: 42px;
+    white-space: nowrap;
+}
+.tb-field {
+    flex: 1 1 170px;
+    min-width: 145px;
+}
+.tb-field-sm {
+    flex: 0 1 110px;
+    min-width: 95px;
+}
+.tb-field label,
+.tb-field-sm label {
+    font-size: 12px;
+    font-weight: 800;
+    margin-bottom: 5px;
+    color: #516a82;
+}
+.tb-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    background: #f2f6fa;
+    border: 1px solid #e0e9f2;
+    border-radius: 9px;
+    padding: 8px 10px;
+    font-size: 13px;
+    margin: 3px 4px 3px 0;
+}
+.tb-chip form {
+    display: inline;
+    margin: 0;
+}
+.tb-chip .btn {
+    line-height: 1;
+    padding: 3px 6px;
+}
+.tb-fixture {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 10px;
+    border-bottom: 1px solid #eef1f6;
+    padding: 11px 4px;
+    font-size: 13px;
+}
+.tb-fixture:last-child {
+    border-bottom: 0;
+}
+.tb-fixture .tb-home {
+    text-align: right;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+.tb-fixture .tb-away {
+    text-align: left;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+.tb-score {
+    background: #edf3f9;
+    border-radius: 8px;
+    padding: 7px 5px;
+    text-align: center;
+    font-weight: 900;
+    white-space: nowrap;
+}
+.tb-fixture .tb-match-link {
+    font-size: 12px;
+    white-space: nowrap;
+}
+.tb-round {
+    border: 1px solid var(--tb-line);
+    border-radius: 12px;
+    padding: 15px;
+    margin: 10px 0;
+}
+.tb-round-title {
+    font-weight: 800;
+    font-size: 14px;
+    margin-bottom: 9px;
+}
+.tb-empty {
+    padding: 20px;
+    border: 1px dashed #cbd7e4;
+    background: #f8fbfe;
+    border-radius: 12px;
+    text-align: center;
+    color: #77889b;
+    font-size: 13px;
+}
+.tb-rule {
+    border-top: 1px solid #edf1f6;
+    margin: 19px 0;
+}
+.tb-standings {
+    overflow: auto;
+}
+.tb-standings table {
+    font-size: 13px;
+    white-space: nowrap;
+    margin: 0;
+}
+.tb-standings th {
+    background: #f3f7fc;
+    color: #526c84;
+    font-size: 11px;
+    text-transform: uppercase;
+}
+.tb-standings th,
+.tb-standings td {
+    padding: 10px 12px;
+}
+.tb-standings td:nth-child(2) {
+    font-weight: 700;
+}
+.tb-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+.tb-btn-red {
+    background: var(--tb-red);
+    border-color: var(--tb-red);
+    color: #fff;
+}
+.tb-btn-red:hover {
+    background: #b92335;
+    border-color: #b92335;
+    color: #fff;
+}
+.tb-help {
+    background: #f2f7fd;
+    border-left: 3px solid #3c83c6;
+    padding: 13px 15px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+@media (max-width: 650px) {
+    .tb-hero {
+        padding: 20px;
+    }
+    .tb-panel-head,
+    .tb-panel-body {
+        padding: 15px;
+    }
+    .tb-row {
+        align-items: stretch;
+    }
+    .tb-row .btn {
+        width: 100%;
+    }
+    .tb-fixture {
+        grid-template-columns: minmax(0, 1fr) 54px minmax(0, 1fr);
+        gap: 6px;
+    }
+    .tb-fixture .tb-match-link {
+        grid-column: 1 / -1;
+        text-align: center;
+    }
+    .tb-score {
+        font-size: 12px;
+    }
+    .tb-hero .btn {
+        width: 100%;
+    }
+}
+</style>
+
+<div class="tb-wrap">
+
+    <div class="tb-hero">
+        <div>
+            <div class="tb-kicker">
+                <i class="bi bi-diagram-3 me-1"></i>
+                Конструктор турниров J-LIGA
+            </div>
+            <h1>{{ tournament.name }}</h1>
+            <div style="color:#d2e2ef;font-size:13px">
+                {{ tournament.season }} · {{ tournament.division }}
+                · Независимые этапы, таблицы и сетки
+            </div>
+        </div>
+        <a href="/admin/tournaments/{{ tournament.id }}/structure"
+           class="btn btn-light fw-bold">
+            <i class="bi bi-arrow-left me-1"></i>
+            Старое управление
+        </a>
+    </div>
+
+    {% if success_message %}
+    <div class="alert alert-success mt-3" role="status">
+        <i class="bi bi-check-circle me-2"></i>
+        {{ success_message }}
+    </div>
+    {% endif %}
+
+    {% if error_message %}
+    <div class="alert alert-danger mt-3" role="alert">
+        <i class="bi bi-exclamation-triangle me-2"></i>
+        {{ error_message }}
+    </div>
+    {% endif %}
+
+    <div class="tb-panel">
+        <div class="tb-panel-head">
+            <h2>
+                <i class="bi bi-plus-circle me-2 text-primary"></i>
+                Новый этап
+            </h2>
+            <span class="tb-muted">
+                Количество этапов не ограничено
+            </span>
+        </div>
+
+        <div class="tb-panel-body">
+            <form
+                action="/admin/tournaments/{{ tournament.id }}/builder/stages"
+                method="post"
+                class="tb-row"
+            >
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token }}">
+
+                <div class="tb-field">
+                    <label for="tb-stage-name">Название</label>
+                    <input id="tb-stage-name"
+                           name="name"
+                           class="form-control"
+                           maxlength="120"
+                           placeholder="Например, Групповой этап"
+                           required>
+                </div>
+
+                <div class="tb-field">
+                    <label for="tb-stage-kind">Формат</label>
+                    <select id="tb-stage-kind"
+                            name="kind"
+                            class="form-select"
+                            required>
+                        <option value="groups">Группы и таблицы</option>
+                        <option value="league">Единая таблица</option>
+                        <option value="knockout">Сетка плей-офф</option>
+                    </select>
+                </div>
+
+                <div class="tb-field-sm">
+                    <label for="tb-circles">Кругов</label>
+                    <input id="tb-circles"
+                           type="number"
+                           min="1"
+                           max="999"
+                           name="circles"
+                           value="1"
+                           class="form-control"
+                           required>
+                </div>
+
+                <div class="tb-field-sm">
+                    <label for="tb-order">Порядок</label>
+                    <input id="tb-order"
+                           type="number"
+                           name="sort_order"
+                           value="0"
+                           class="form-control">
+                </div>
+
+                <button class="btn btn-primary fw-bold"
+                        type="submit">
+                    <i class="bi bi-plus-lg me-1"></i>
+                    Создать
+                </button>
+            </form>
+
+            <p class="tb-muted mt-3 mb-0">
+                Для плей-офф используется один матч на противостояние.
+                Двухматчевые пары подключим отдельным модулем.
+            </p>
+        </div>
+    </div>
+
+    {% for item in stage_views %}
+    {% set stage = item.stage %}
+
+    <section
+        class="tb-panel tb-stage"
+        data-kind="{{ stage.kind }}"
+        id="stage-{{ stage.id }}"
+    >
+        <div class="tb-panel-head">
+            <div>
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                    <h2>{{ stage.name }}</h2>
+
+                    <span class="tb-type">
+                        {% if stage.kind == 'groups' %}
+                            Группы
+                        {% elif stage.kind == 'league' %}
+                            Лига
+                        {% else %}
+                            Плей-офф
+                        {% endif %}
+                    </span>
+
+                    <span class="badge {% if item.generated %}bg-success{% else %}bg-secondary{% endif %}">
+                        {{ 'Календарь создан' if item.generated else 'Черновик' }}
+                    </span>
+                </div>
+
+                <div class="tb-muted">
+                    Этап #{{ stage.id }}
+                    · Команд: {{ item.entries|length }}
+                    · Групп: {{ item.groups|length }}
+                    · Раундов: {{ item.rounds|length }}
+                </div>
+            </div>
+
+            <div class="tb-actions">
+                {% if not item.generated %}
+                <a href="?preview={{ stage.id }}#preview"
+                   class="btn btn-outline-primary btn-sm fw-bold">
+                    <i class="bi bi-eye me-1"></i>
+                    Предпросмотр
+                </a>
+                {% endif %}
+
+                {% if item.generated %}
+                <form
+                    method="post"
+                    action="/admin/tournaments/{{ tournament.id }}/builder/stages/{{ stage.id }}/sync"
+                >
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token }}">
+                    <button type="submit"
+                            class="btn btn-outline-primary btn-sm fw-bold">
+                        <i class="bi bi-arrow-repeat me-1"></i>
+                        Обновить результаты
+                    </button>
+                </form>
+                {% endif %}
+            </div>
+        </div>
+
+        <div class="tb-panel-body">
+            {% if not item.generated %}
+
+            <details class="mb-3">
+                <summary class="fw-bold" style="cursor:pointer">
+                    Настройки этапа
+                </summary>
+
+                <form
+                    class="tb-row mt-3"
+                    method="post"
+                    action="/admin/tournaments/{{ tournament.id }}/builder/stages/{{ stage.id }}/edit"
+                >
+                    <input type="hidden"
+                           name="csrf_token"
+                           value="{{ csrf_token }}">
+
+                    <div class="tb-field">
+                        <label>Название</label>
+                        <input name="name"
+                               class="form-control"
+                               value="{{ stage.name }}"
+                               maxlength="120"
+                               required>
+                    </div>
+
+                    <div class="tb-field-sm">
+                        <label>Кругов</label>
+                        <input type="number"
+                               min="1"
+                               name="circles"
+                               class="form-control"
+                               value="{{ stage.circles }}"
+                               required>
+                    </div>
+
+                    <div class="tb-field-sm">
+                        <label>Порядок</label>
+                        <input type="number"
+                               name="sort_order"
+                               class="form-control"
+                               value="{{ stage.sort_order }}">
+                    </div>
+
+                    <button class="btn btn-outline-primary"
+                            type="submit">
+                        Сохранить
+                    </button>
+                </form>
+            </details>
+
+            {% if stage.kind == 'groups' %}
+            <h3 class="tb-section-title">Группы</h3>
+
+            <div class="mb-3">
+                {% for group in item.groups %}
+                <span class="tb-chip">
+                    <i class="bi bi-table"></i>
+                    {{ group.name }}
+
+                    <form
+                        method="post"
+                        action="/admin/tournaments/{{ tournament.id }}/builder/stages/{{ stage.id }}/groups/{{ group.id }}/delete"
+                        onsubmit="return confirm('Удалить пустую группу?')"
+                    >
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token }}">
+
+                        <button class="btn btn-outline-danger btn-sm"
+                                type="submit"
+                                aria-label="Удалить группу {{ group.name }}">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </form>
+                </span>
+                {% else %}
+                <span class="tb-muted">
+                    Группы ещё не созданы.
+                </span>
+                {% endfor %}
+            </div>
+
+            <form
+                method="post"
+                action="/admin/tournaments/{{ tournament.id }}/builder/stages/{{ stage.id }}/groups"
+                class="tb-row mb-3"
+            >
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token }}">
+
+                <div class="tb-field">
+                    <label>Название новой группы</label>
+                    <input name="name"
+                           class="form-control"
+                           placeholder="Группа А"
+                           maxlength="100"
+                           required>
+                </div>
+
+                <button class="btn btn-outline-primary"
+                        type="submit">
+                    <i class="bi bi-plus-lg"></i>
+                    Добавить группу
+                </button>
+            </form>
+
+            <div class="tb-rule"></div>
+            {% endif %}
+
+            <h3 class="tb-section-title">Участники этапа</h3>
+
+            <div class="mb-3">
+                {% for entry in item.entries %}
+                <span class="tb-chip">
+                    {{ team_names.get(entry.team_id, 'Команда #' ~ entry.team_id) }}
+
+                    {% if entry.group_id %}
+                        · {{ item.group_names.get(entry.group_id, '') }}
+                    {% endif %}
+
+                    {% if entry.seed %}
+                        · посев {{ entry.seed }}
+                    {% endif %}
+
+                    <form
+                        method="post"
+                        action="/admin/tournaments/{{ tournament.id }}/builder/stages/{{ stage.id }}/entries/{{ entry.id }}/delete"
+                        onsubmit="return confirm('Убрать команду из этапа?')"
+                    >
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token }}">
+
+                        <button class="btn btn-outline-danger btn-sm"
+                                type="submit"
+                                aria-label="Убрать команду">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    </form>
+                </span>
+                {% else %}
+                <div class="tb-empty">
+                    Команды пока не добавлены
+                </div>
+                {% endfor %}
+            </div>
+
+            <form
+                method="post"
+                action="/admin/tournaments/{{ tournament.id }}/builder/stages/{{ stage.id }}/entries"
+                class="tb-row"
+            >
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token }}">
+
+                <div class="tb-field">
+                    <label>Команда турнира</label>
+                    <select name="team_id"
+                            class="form-select"
+                            required>
+                        <option value="">Выберите команду</option>
+
+                        {% for team in teams %}
+                        {% if team.id not in item.entry_team_ids %}
+                        <option value="{{ team.id }}">
+                            {{ team.name }}
+                        </option>
+                        {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+
+                {% if stage.kind == 'groups' %}
+                <div class="tb-field">
+                    <label>Группа</label>
+                    <select name="group_id"
+                            class="form-select"
+                            required>
+                        <option value="">Выберите группу</option>
+
+                        {% for group in item.groups %}
+                        <option value="{{ group.id }}">
+                            {{ group.name }}
+                        </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
+
+                <div class="tb-field-sm">
+                    <label>Посев</label>
+                    <input type="number"
+                           name="seed"
+                           min="1"
+                           class="form-control"
+                           placeholder="Авто">
+                </div>
+
+                <button class="btn btn-primary"
+                        type="submit">
+                    <i class="bi bi-person-plus me-1"></i>
+                    Добавить
+                </button>
+            </form>
+
+            <div class="tb-rule"></div>
+
+            <div class="tb-actions justify-content-between align-items-center">
+                <div class="tb-help">
+                    Перед генерацией проверьте группы и посев.
+                    Сгенерированный календарь защищён от повторной генерации.
+                </div>
+
+                <div class="tb-actions">
+                    <form
+                        method="post"
+                        action="/admin/tournaments/{{ tournament.id }}/builder/stages/{{ stage.id }}/generate"
+                        onsubmit="return confirm('Создать календарь? После генерации состав этапа будет заблокирован.')"
+                    >
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token }}">
+
+                        <button type="submit"
+                                class="btn tb-btn-red fw-bold">
+                            <i class="bi bi-lightning-charge me-1"></i>
+                            Сгенерировать
+                        </button>
+                    </form>
+
+                    <form
+                        method="post"
+                        action="/admin/tournaments/{{ tournament.id }}/builder/stages/{{ stage.id }}/delete"
+                        onsubmit="return confirm('Удалить черновик этапа?')"
+                    >
+                        <input type="hidden"
+                               name="csrf_token"
+                               value="{{ csrf_token }}">
+
+                        <button type="submit"
+                                class="btn btn-outline-danger">
+                            Удалить этап
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            {% else %}
+
+            {% if stage.kind != 'knockout' %}
+            <h3 class="tb-section-title">
+                Турнирная таблица
+            </h3>
+
+            <div class="tb-standings mb-4">
+                <table class="table table-hover align-middle">
+                    <thead>
+                        <tr>
+                            <th>Группа</th>
+                            <th>Команда</th>
+                            <th>М</th>
+                            <th>В</th>
+                            <th>Н</th>
+                            <th>П</th>
+                            <th>ЗМ</th>
+                            <th>ПМ</th>
+                            <th>РМ</th>
+                            <th>О</th>
+                        </tr>
+                    </thead>
+
+                    <tbody>
+                        {% for row in item.standings %}
+                        <tr>
+                            <td>
+                                {{ item.group_names.get(row.group_id, 'Общая') }}
+                            </td>
+                            <td>
+                                {{ row.position or '–' }}.
+                                {{ team_names.get(row.team_id, 'Команда #' ~ row.team_id) }}
+                            </td>
+                            <td>{{ row.played }}</td>
+                            <td>{{ row.wins }}</td>
+                            <td>{{ row.draws }}</td>
+                            <td>{{ row.losses }}</td>
+                            <td>{{ row.goals_for }}</td>
+                            <td>{{ row.goals_against }}</td>
+                            <td>
+                                {{ row.goals_for - row.goals_against }}
+                            </td>
+                            <td>
+                                <strong>{{ row.points }}</strong>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="10"
+                                class="text-center text-muted py-3">
+                                Нажмите «Обновить результаты»
+                                для расчёта таблицы
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+
+            <h3 class="tb-section-title">
+                Календарь и сетка
+            </h3>
+
+            {% for round_item in item.rounds %}
+            <div class="tb-round">
+                <div class="tb-round-title">
+                    {% if round_item.group_name %}
+                        {{ round_item.group_name }} ·
+                    {% endif %}
+                    {{ round_item.round.name }}
+                </div>
+
+                {% for row in round_item.fixtures %}
+                <div class="tb-fixture">
+                    <div class="tb-home">
+                        {{ row.home }}
+                    </div>
+
+                    <div class="tb-score">
+                        {% if row.fixture.is_bye %}
+                            BYE
+                        {% elif row.match and row.match.home_score is not none and row.match.away_score is not none %}
+                            {{ row.match.home_score }} : {{ row.match.away_score }}
+                        {% else %}
+                            – : –
+                        {% endif %}
+                    </div>
+
+                    <div class="tb-away">
+                        {{ row.away }}
+                    </div>
+
+                    <div class="tb-match-link">
+                        {% if row.match %}
+                        <a href="/admin/matches/{{ row.match.id }}/edit"
+                           class="text-decoration-none">
+                            Матч #{{ row.match.id }}
+                            <i class="bi bi-pencil-square"></i>
+                        </a>
+                        {% elif row.fixture.is_bye %}
+                        <span class="text-success">
+                            {{ row.winner }} проходит
+                        </span>
+                        {% else %}
+                        <span class="text-muted">
+                            Ожидает участников
+                        </span>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+
+            <p class="tb-muted mb-0">
+                После внесения результатов в существующем разделе
+                «Матчи» нажмите «Обновить результаты», чтобы
+                пересчитать таблицу или открыть следующий раунд.
+            </p>
+            {% endif %}
+        </div>
+    </section>
+
+    {% else %}
+    <div class="tb-panel">
+        <div class="tb-panel-body tb-empty">
+            Создайте первый этап — например,
+            «Групповой этап» или «1/8 финала».
+        </div>
+    </div>
+    {% endfor %}
+
+    {% if preview_id is not none %}
+    <section class="tb-panel" id="preview">
+        <div class="tb-panel-head">
+            <h2>
+                <i class="bi bi-eye me-2"></i>
+                Предпросмотр этапа #{{ preview_id }}
+            </h2>
+            <a href="?" class="btn btn-sm btn-outline-secondary">
+                Закрыть
+            </a>
+        </div>
+
+        <div class="tb-panel-body">
+            {% if preview_error %}
+            <div class="alert alert-warning">
+                {{ preview_error }}
+            </div>
+            {% endif %}
+
+            {% for plan in preview_data %}
+            <div class="tb-round">
+                <div class="tb-round-title">
+                    {% if plan.group_name %}
+                        {{ plan.group_name }} ·
+                    {% endif %}
+                    {{ plan.name }}
+                </div>
+
+                {% for fixture in plan.fixtures %}
+                <div class="tb-fixture">
+                    <div class="tb-home">
+                        {{ fixture.home }}
+                    </div>
+                    <div class="tb-score">
+                        {{ 'BYE' if fixture.bye else 'VS' }}
+                    </div>
+                    <div class="tb-away">
+                        {{ fixture.away }}
+                    </div>
+                    <div class="tb-match-link">
+                        {% if fixture.bye %}
+                            {{ fixture.bye }} проходит
+                        {% endif %}
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            {% endfor %}
+
+            {% if preview_data %}
+            <div class="tb-help">
+                Это только предпросмотр.
+                Никакие матчи пока не созданы.
+            </div>
+            {% endif %}
+        </div>
+    </section>
+    {% endif %}
+
+    {% if stage_views|length >= 2 %}
+    <section class="tb-panel">
+        <div class="tb-panel-head">
+            <h2>
+                <i class="bi bi-arrow-left-right me-2 text-danger"></i>
+                Перевести лучшие команды
+            </h2>
+        </div>
+
+        <div class="tb-panel-body">
+            <p class="tb-muted">
+                Все матчи исходного этапа должны быть завершены.
+                Команды перейдут в пустой этап с посевом,
+                а календарь следующего этапа можно будет
+                проверить перед генерацией.
+            </p>
+
+            <form
+                method="post"
+                action="/admin/tournaments/{{ tournament.id }}/builder/qualify"
+                class="tb-row"
+                onsubmit="return confirm('Перенести лучшие команды?')"
+            >
+                <input type="hidden"
+                       name="csrf_token"
+                       value="{{ csrf_token }}">
+
+                <div class="tb-field">
+                    <label>Из этапа</label>
+                    <select name="source_stage_id"
+                            class="form-select"
+                            required>
+                        <option value="">Выберите</option>
+
+                        {% for item in stage_views %}
+                        {% if item.stage.kind in ['groups', 'league'] %}
+                        <option value="{{ item.stage.id }}">
+                            {{ item.stage.name }}
+                        </option>
+                        {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="tb-field">
+                    <label>В следующий этап</label>
+                    <select name="target_stage_id"
+                            class="form-select"
+                            required>
+                        <option value="">Выберите</option>
+
+                        {% for item in stage_views %}
+                        {% if item.stage.kind in ['knockout', 'league'] and not item.generated %}
+                        <option value="{{ item.stage.id }}">
+                            {{ item.stage.name }}
+                        </option>
+                        {% endif %}
+                        {% endfor %}
+                    </select>
+                </div>
+
+                <div class="tb-field-sm">
+                    <label>Лучших из каждой группы</label>
+                    <input type="number"
+                           name="teams_per_group"
+                           min="1"
+                           max="256"
+                           value="2"
+                           class="form-control"
+                           required>
+                </div>
+
+                <button type="submit"
+                        class="btn tb-btn-red fw-bold">
+                    <i class="bi bi-arrow-right-circle me-1"></i>
+                    Перенести
+                </button>
+            </form>
+        </div>
+    </section>
+    {% endif %}
+
+</div>
+{% endblock %}

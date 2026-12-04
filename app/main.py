@@ -94,6 +94,11 @@ app.include_router(
 )
 
 
+
+# J-LIGA: independent tournament builder (phase 2)
+from app.api.v1.tournament_builder import router as tournament_builder_router
+app.include_router(tournament_builder_router)
+
 if __name__ == "__main__":
     import uvicorn
 
