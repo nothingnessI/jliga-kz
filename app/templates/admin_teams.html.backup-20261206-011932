@@ -1,0 +1,526 @@
+
+{% extends "admin_base.html" %}
+
+{% block admin_content %}
+
+<!-- ШАПКА -->
+<div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
+
+    <div class="d-flex align-items-center gap-3 flex-wrap">
+        <h4 class="fw-bold m-0">Команды</h4>
+
+        <!-- ПЕРЕКЛЮЧАТЕЛЬ ФИЛЬТРА -->
+        {% if show_all %}
+            <a href="/admin/teams"
+               class="btn btn-sm btn-outline-secondary"
+               title="Скрыть архивные команды">
+                <i class="bi bi-funnel"></i>
+                Только активные
+            </a>
+        {% else %}
+            <a href="/admin/teams?show_all=true"
+               class="btn btn-sm btn-outline-secondary"
+               title="Показать все команды">
+                <i class="bi bi-funnel"></i>
+                Показать всех
+            </a>
+        {% endif %}
+    </div>
+
+    <div class="d-flex flex-column flex-sm-row gap-2">
+        <a href="/admin/teams/merge"
+           class="btn btn-warning fw-bold"
+           title="Слить дублирующиеся команды">
+            <i class="bi bi-arrow-left-right"></i>
+            Объединить
+        </a>
+
+        <a href="/admin/teams/create"
+           class="btn btn-primary fw-bold">
+            <i class="bi bi-plus-lg"></i>
+            Добавить команду
+        </a>
+    </div>
+</div>
+
+
+<!-- ПОИСК КОМАНД -->
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body p-3">
+
+        <div class="d-flex flex-column flex-md-row align-items-md-center gap-3">
+
+            <div class="flex-grow-1">
+
+                <label for="teamSearchInput"
+                       class="form-label fw-bold text-dark small mb-2">
+                    <i class="bi bi-search me-1"></i>
+                    Поиск команды
+                </label>
+
+                <div class="input-group">
+
+                    <span class="input-group-text bg-white border-end-0">
+                        <i class="bi bi-search text-secondary"></i>
+                    </span>
+
+                    <input
+                        type="search"
+                        id="teamSearchInput"
+                        class="form-control border-start-0"
+                        placeholder="Название, город или тренер..."
+                        autocomplete="off"
+                        aria-label="Поиск команды"
+                    >
+
+                    <button
+                        type="button"
+                        id="clearTeamSearch"
+                        class="btn btn-outline-secondary"
+                        title="Очистить поиск"
+                        style="display: none;"
+                    >
+                        <i class="bi bi-x-lg"></i>
+                    </button>
+
+                </div>
+
+            </div>
+
+            <div class="text-md-end">
+
+                <div class="text-muted small fw-bold mb-1">
+                    Найдено команд
+                </div>
+
+                <div class="fs-4 fw-bold text-dark">
+                    <span id="visibleTeamsCount">{{ teams|length }}</span>
+                    <span class="text-muted fs-6 fw-normal">
+                        / {{ teams|length }}
+                    </span>
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+</div>
+
+
+<!-- СПИСОК КОМАНД -->
+<div class="d-flex flex-column gap-2" id="teamsList">
+
+    {% for team in teams %}
+
+    <div
+        class="card border-0 shadow-sm match-card team-search-item"
+        data-team-name="{{ team.name }}"
+        data-team-city="{{ team.city or '' }}"
+        data-team-coach="{{ team.coach_name or '' }}"
+    >
+
+        <div class="card-body p-3">
+
+            <div class="d-flex flex-column flex-md-row align-items-md-center justify-content-between gap-3">
+
+                <!-- ЛЕВАЯ ЧАСТЬ -->
+                <div class="d-flex align-items-center gap-3 flex-grow-1"
+                     style="min-width: 0;">
+
+                    <!-- ЛОГОТИП -->
+                    <div class="flex-shrink-0">
+
+                        {% if team.logo_url %}
+
+                            <img
+                                src="{{ team.logo_url }}"
+                                alt="Логотип {{ team.name }}"
+                                class="rounded bg-white border p-1"
+                                style="height: 48px; width: 48px; object-fit: contain;"
+                            >
+
+                        {% else %}
+
+                            <div
+                                class="bg-light border rounded d-flex align-items-center justify-content-center"
+                                style="height: 48px; width: 48px;"
+                            >
+                                <i class="bi bi-shield text-secondary fs-5"></i>
+                            </div>
+
+                        {% endif %}
+
+                    </div>
+
+
+                    <!-- ИНФОРМАЦИЯ О КОМАНДЕ -->
+                    <div class="text-truncate">
+
+                        <div class="fw-bold text-dark fs-6 text-truncate team-name">
+                            {{ team.name }}
+                        </div>
+
+                        <div class="text-muted small text-truncate mt-1">
+
+                            <i class="bi bi-geo-alt me-1"></i>
+                            {{ team.city or 'Город не указан' }}
+
+                            <span class="mx-2 d-none d-sm-inline">|</span>
+
+                            <br class="d-sm-none">
+
+                            <i class="bi bi-person me-1 ms-sm-0 ms-2"></i>
+                            {{ team.coach_name or 'Тренер не указан' }}
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+
+                <!-- ПРАВАЯ ЧАСТЬ -->
+                <div class="d-flex align-items-center justify-content-between justify-content-md-end gap-3 flex-shrink-0 ms-md-auto mt-2 mt-md-0 border-top pt-3 pt-md-0 border-md-0">
+
+                    <!-- СТАТУС -->
+                    <div>
+
+                        {% if team.is_active %}
+
+                            <span
+                                class="badge bg-success py-2 px-3"
+                                title="Участвует в активном турнире"
+                            >
+                                Активна
+                            </span>
+
+                        {% else %}
+
+                            <span class="badge bg-secondary py-2 px-3">
+                                Неактивна
+                            </span>
+
+                        {% endif %}
+
+                    </div>
+
+
+                    <!-- КНОПКИ -->
+                    <div class="d-flex gap-2">
+
+                        <!-- ЗАЯВКА -->
+                        <a
+                            href="/admin/teams/{{ team.id }}/roster"
+                            class="btn btn-sm btn-outline-success fw-bold"
+                            title="Управление заявкой"
+                        >
+                            <i class="bi bi-card-list me-1"></i>
+                            Заявка
+                        </a>
+
+                        <!-- РЕДАКТИРОВАНИЕ -->
+                        <a
+                            href="/admin/teams/{{ team.id }}/edit"
+                            class="btn btn-sm btn-outline-primary"
+                            title="Редактировать"
+                        >
+                            <i class="bi bi-pencil"></i>
+                        </a>
+
+                        <!-- УДАЛЕНИЕ -->
+                        <form
+                            action="/admin/teams/{{ team.id }}/delete"
+                            method="post"
+                            class="d-inline"
+                            onsubmit="return confirm('Вы уверены, что хотите удалить команду {{ team.name }}?');"
+                        >
+
+                            <button
+                                type="submit"
+                                class="btn btn-sm btn-outline-danger"
+                                title="Удалить"
+                            >
+                                <i class="bi bi-trash"></i>
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    {% else %}
+
+    <!-- КОМАНДЫ ОТСУТСТВУЮТ -->
+    <div class="card border-0 shadow-sm">
+
+        <div class="card-body text-center py-5 text-muted">
+
+            <i class="bi bi-shield-x fs-1 d-block mb-3 text-secondary"></i>
+
+            {% if show_all %}
+
+                <h5 class="fw-bold">Команды пока не добавлены</h5>
+
+                <p>
+                    Нажмите «Добавить команду»,
+                    чтобы создать первую.
+                </p>
+
+            {% else %}
+
+                <h5 class="fw-bold">Нет активных команд</h5>
+
+                <p>
+                    Нет команд, участвующих в активных турнирах.
+                </p>
+
+                <a
+                    href="/admin/teams?show_all=true"
+                    class="btn btn-sm btn-outline-secondary mt-2"
+                >
+                    Показать всех
+                </a>
+
+            {% endif %}
+
+        </div>
+
+    </div>
+
+    {% endfor %}
+
+</div>
+
+
+<!-- НИЧЕГО НЕ НАЙДЕНО -->
+<div
+    id="teamsSearchEmpty"
+    class="card border-0 shadow-sm mt-3"
+    style="display: none;"
+>
+
+    <div class="card-body text-center py-5">
+
+        <i class="bi bi-search fs-1 d-block mb-3 text-secondary"></i>
+
+        <h5 class="fw-bold text-dark">
+            Команды не найдены
+        </h5>
+
+        <p class="text-muted mb-3">
+            Попробуйте изменить поисковый запрос.
+        </p>
+
+        <button
+            type="button"
+            class="btn btn-outline-primary fw-bold"
+            id="resetTeamSearch"
+        >
+            <i class="bi bi-arrow-counterclockwise me-1"></i>
+            Сбросить поиск
+        </button>
+
+    </div>
+
+</div>
+
+
+<style>
+    /* ================= КАРТОЧКИ КОМАНД ================= */
+
+    .match-card {
+        transition: all 0.2s ease;
+        border-left: 4px solid transparent !important;
+    }
+
+    /* ================= ПОИСК ================= */
+
+    #teamSearchInput {
+        min-height: 44px;
+        font-size: 15px;
+        box-shadow: none;
+    }
+
+    #teamSearchInput:focus {
+        border-color: #86b7fe;
+        box-shadow: none;
+    }
+
+    #teamSearchInput::placeholder {
+        color: #9ca3af;
+    }
+
+    #clearTeamSearch {
+        min-width: 44px;
+    }
+
+    .team-search-item[hidden] {
+        display: none !important;
+    }
+
+    /* ================= ПК ================= */
+
+    @media (min-width: 768px) {
+
+        .match-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 .5rem 1rem rgba(0,0,0,.08) !important;
+            border-left-color: #0d3b66 !important;
+        }
+
+        .border-md-0 {
+            border-top: none !important;
+        }
+
+    }
+
+    /* ================= МОБИЛЬНАЯ ВЕРСИЯ ================= */
+
+    @media (max-width: 767.98px) {
+
+        #teamSearchInput {
+            font-size: 16px;
+        }
+
+        .team-search-item .card-body {
+            padding: 14px !important;
+        }
+
+    }
+</style>
+
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+
+    "use strict";
+
+    const searchInput = document.getElementById("teamSearchInput");
+
+    const clearButton = document.getElementById("clearTeamSearch");
+
+    const resetButton = document.getElementById("resetTeamSearch");
+
+    const emptyMessage = document.getElementById("teamsSearchEmpty");
+
+    const visibleCount = document.getElementById("visibleTeamsCount");
+
+    const teamCards = Array.from(
+        document.querySelectorAll(".team-search-item")
+    );
+
+
+    // НОРМАЛИЗАЦИЯ ТЕКСТА
+    function normalizeText(value) {
+        return String(value || "")
+            .toLocaleLowerCase("ru-RU")
+            .replace(/ё/g, "е")
+            .replace(/\s+/g, " ")
+            .trim();
+    }
+
+
+    // ПОИСК КОМАНД
+    function filterTeams() {
+
+        const query = normalizeText(searchInput.value);
+
+        let found = 0;
+
+        teamCards.forEach(function (card) {
+
+            const name = normalizeText(card.dataset.teamName);
+
+            const city = normalizeText(card.dataset.teamCity);
+
+            const coach = normalizeText(card.dataset.teamCoach);
+
+            const searchText = [
+                name,
+                city,
+                coach
+            ].join(" ");
+
+            const matches = searchText.includes(query);
+
+            card.hidden = !matches;
+
+            if (matches) {
+                found++;
+            }
+
+        });
+
+
+        // СЧЁТЧИК
+        visibleCount.textContent = found;
+
+
+        // КНОПКА ОЧИСТКИ
+        clearButton.style.display = query ? "" : "none";
+
+
+        // СООБЩЕНИЕ, ЕСЛИ НЕТ РЕЗУЛЬТАТОВ
+        if (emptyMessage) {
+
+            emptyMessage.style.display =
+                query && found === 0 && teamCards.length > 0
+                    ? ""
+                    : "none";
+
+        }
+
+    }
+
+
+    // ОЧИСТИТЬ ПОИСК
+    function resetSearch() {
+
+        searchInput.value = "";
+
+        filterTeams();
+
+        searchInput.focus();
+
+    }
+
+
+    // ПОИСК ПРИ ВВОДЕ
+    searchInput.addEventListener("input", filterTeams);
+
+
+    // ОЧИСТКА
+    clearButton.addEventListener("click", resetSearch);
+
+
+    // КНОПКА СБРОСА В ПУСТОМ СОСТОЯНИИ
+    if (resetButton) {
+        resetButton.addEventListener("click", resetSearch);
+    }
+
+
+    // ESC ОЧИЩАЕТ ПОИСК
+    searchInput.addEventListener("keydown", function (event) {
+
+        if (event.key === "Escape") {
+            resetSearch();
+        }
+
+    });
+
+
+    // ПЕРВИЧНАЯ ФИЛЬТРАЦИЯ
+    filterTeams();
+
+});
+</script>
+
+{% endblock %}

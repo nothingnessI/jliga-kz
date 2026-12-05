@@ -2133,40 +2133,133 @@ async def admin_stadium_delete(stadium_id: int, request: Request, db: AsyncSessi
 
 @router.get("/admin/teams")
 async def admin_teams_list(
-        request: Request,
-        show_all: bool = False,  # По умолчанию показываем только активных
-        db: AsyncSession = Depends(get_db)
+    request: Request,
+    show_all: bool = False,
+    page: int = 1,
+    q: str = "",
+    db: AsyncSession = Depends(get_db),
 ):
+    # JLIGA_GLOBAL_SEARCH_V2
+
     user = await get_admin_from_cookie(request, db)
-    if isinstance(user, RedirectResponse): return user
+
+    if isinstance(user, RedirectResponse):
+        return user
+
+    from sqlalchemy import func, or_
 
     from app.models.tournament_team import TournamentTeam
     from app.models.tournament import Tournament
     from app.models.enums import TournamentStatus
 
-    active_tt_stmt = select(TournamentTeam.team_id).join(Tournament).where(
-        Tournament.status == TournamentStatus.ACTIVE
+    active_tt_stmt = (
+        select(TournamentTeam.team_id)
+        .join(Tournament)
+        .where(
+            Tournament.status == TournamentStatus.ACTIVE
+        )
     )
-    active_team_ids = (await db.execute(active_tt_stmt)).scalars().all()
 
-    await db.execute(update(Team).values(is_active=False))
+    active_team_ids = (
+        (await db.execute(active_tt_stmt))
+        .scalars()
+        .all()
+    )
+
+    await db.execute(
+        update(Team).values(is_active=False)
+    )
+
     if active_team_ids:
-        await db.execute(update(Team).where(Team.id.in_(active_team_ids)).values(is_active=True))
+        await db.execute(
+            update(Team)
+            .where(Team.id.in_(active_team_ids))
+            .values(is_active=True)
+        )
+
     await db.commit()
 
-    stmt = select(Team)
+    query = select(Team)
 
     if not show_all:
-        stmt = stmt.where(Team.is_active == True)
+        query = query.where(
+            Team.is_active.is_(True)
+        )
 
-    stmt = stmt.order_by(Team.name).limit(100)
-    teams = (await db.execute(stmt)).scalars().all()
+    q = q.strip()[:100]
 
-    return await render_page(request, db, "admin_teams.html", context={
-        "user": user,
-        "teams": teams,
-        "show_all": show_all
-    })
+    if q:
+        escaped = (
+            q.replace("\\", "\\\\")
+             .replace("%", "\\%")
+             .replace("_", "\\_")
+        )
+
+        pattern = f"%{escaped}%"
+
+        filters = [
+            Team.name.ilike(
+                pattern,
+                escape="\\"
+            ),
+            Team.city.ilike(
+                pattern,
+                escape="\\"
+            ),
+            Team.coach_name.ilike(
+                pattern,
+                escape="\\"
+            ),
+        ]
+
+        query = query.where(
+            or_(*filters)
+        )
+
+    total_teams = await db.scalar(
+        select(func.count()).select_from(
+            query.order_by(None).subquery()
+        )
+    ) or 0
+
+    total_pages = max(
+        1,
+        (total_teams + 19) // 20
+    )
+
+    page = max(
+        1,
+        min(page, total_pages)
+    )
+
+    query = (
+        query
+        .order_by(Team.name, Team.id)
+        .offset((page - 1) * 20)
+        .limit(20)
+    )
+
+    teams = (
+        (await db.execute(query))
+        .scalars()
+        .all()
+    )
+
+    return await render_page(
+        request,
+        db,
+        "admin_teams.html",
+        context={
+            "user": user,
+            "teams": teams,
+            "show_all": show_all,
+            "page": page,
+            "total_pages": total_pages,
+            "total_teams": total_teams,
+            "q": q,
+        },
+    )
+
 
 
 @router.get("/admin/teams/create")

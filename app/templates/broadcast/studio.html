@@ -5693,6 +5693,728 @@ init();
 <script src="/static/js/jliga-starting-lineups.js"></script>
 <!-- J-LIGA STARTING LINEUPS END -->
 
+
+<style id="jliga-match-menu-design">
+
+/* JLIGA_MATCH_MENU_DESIGN_V1 */
+
+.jl-match-menu {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px !important;
+    margin-top: 12px;
+    margin-bottom: 22px;
+}
+
+.jl-match-menu .btn.jl-match-card {
+    --card-accent: #c9f12d;
+
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: space-between;
+
+    width: 100%;
+    min-height: 174px;
+    padding: 15px;
+    gap: 12px;
+
+    overflow: hidden;
+    text-align: left;
+
+    border-radius: 13px;
+    border: 1px solid #3a485e;
+
+    background:
+        radial-gradient(
+            circle at 100% 0%,
+            rgba(201,241,45,.11),
+            transparent 55%
+        ),
+        linear-gradient(
+            145deg,
+            #202c43 0%,
+            #141c2d 100%
+        );
+
+    color: #fff;
+    cursor: pointer;
+
+    transition:
+        border-color .18s ease,
+        background .18s ease,
+        box-shadow .18s ease,
+        transform .18s ease;
+
+    box-shadow: 0 8px 24px rgba(0,0,0,.15);
+}
+
+.jl-match-menu .btn.jl-match-card::before {
+    content: "";
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 3px;
+    background: var(--card-accent);
+    opacity: .8;
+}
+
+.jl-match-menu .btn.jl-match-card::after {
+    content: "";
+    position: absolute;
+    width: 135px;
+    height: 135px;
+    top: -75px;
+    right: -55px;
+    border: 1px solid rgba(255,255,255,.07);
+    border-radius: 50%;
+    pointer-events: none;
+}
+
+.jl-match-menu .btn.jl-match-card:hover:not(:disabled) {
+    transform: translateY(-2px);
+    border-color: var(--card-accent);
+    box-shadow: 0 12px 28px rgba(0,0,0,.28);
+    filter: none;
+}
+
+.jl-match-menu .btn.jl-match-card:focus-visible {
+    outline: 2px solid #c9f12d;
+    outline-offset: 3px;
+}
+
+.jl-match-menu .btn.jl-match-card.active,
+.jl-match-menu .btn.jl-match-card.is-active,
+.jl-match-menu .btn.jl-match-card.jl-active,
+.jl-match-menu .btn.jl-match-card[aria-pressed="true"] {
+    border-color: #c9f12d;
+    background:
+        radial-gradient(
+            circle at 100% 0%,
+            rgba(201,241,45,.19),
+            transparent 58%
+        ),
+        linear-gradient(145deg,#2e432a,#18251e);
+
+    box-shadow:
+        inset 0 0 0 1px rgba(201,241,45,.4),
+        0 0 18px rgba(201,241,45,.09);
+}
+
+.jl-match-menu .jl-card-header {
+    position: relative;
+    z-index: 1;
+
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.jl-match-menu .jl-card-index {
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.8px;
+    color: #aebbd0;
+}
+
+.jl-match-menu .jl-card-live {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+
+    color: var(--card-accent);
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.jl-match-menu .jl-card-live::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.jl-match-menu .jl-card-body {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    min-height: 58px;
+}
+
+.jl-match-menu .jl-icon-box {
+    display: grid;
+    place-items: center;
+    flex: 0 0 48px;
+
+    width: 48px;
+    height: 48px;
+
+    border-radius: 12px;
+    background: rgba(255,255,255,.065);
+    border: 1px solid rgba(255,255,255,.10);
+
+    color: var(--card-accent);
+}
+
+.jl-match-menu .jl-icon-box svg {
+    width: 27px;
+    height: 27px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.jl-match-menu .jl-card-text {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 5px;
+}
+
+.jl-match-menu .jl-card-title {
+    font-size: 15px;
+    font-weight: 900;
+    line-height: 1.2;
+    color: #fff;
+}
+
+.jl-match-menu .jl-card-description {
+    font-size: 10px;
+    font-weight: 500;
+    line-height: 1.45;
+    color: #a9b8cf;
+}
+
+.jl-match-menu .jl-card-footer {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+
+    padding-top: 10px;
+    border-top: 1px solid rgba(255,255,255,.09);
+}
+
+.jl-match-menu .jl-card-hint {
+    font-size: 9px;
+    font-weight: 800;
+    letter-spacing: .65px;
+    color: #879bb8;
+    text-transform: uppercase;
+}
+
+.jl-match-menu .jl-card-arrow {
+    color: var(--card-accent);
+    font-size: 17px;
+    font-weight: 900;
+    line-height: 1;
+}
+
+/* Первая карточка: команды и реальные эмблемы */
+
+.jl-match-menu .jl-match-card-main {
+    --card-accent: #c9f12d;
+}
+
+.jl-match-menu .jl-match-teams {
+    display: grid;
+    grid-template-columns: minmax(0,1fr) 24px minmax(0,1fr);
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+}
+
+.jl-match-menu .jl-mini-team {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 7px;
+    min-width: 0;
+}
+
+.jl-match-menu .jl-mini-logo {
+    width: 42px;
+    height: 42px;
+
+    display: grid;
+    place-items: center;
+    position: relative;
+
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,.15);
+    background: rgba(255,255,255,.09);
+    overflow: hidden;
+}
+
+.jl-match-menu .jl-mini-logo img {
+    max-width: 34px;
+    max-height: 34px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    position: relative;
+    z-index: 1;
+}
+
+.jl-match-menu .jl-mini-logo img[hidden] {
+    display: none !important;
+}
+
+.jl-match-menu .jl-logo-fallback {
+    font-size: 21px;
+    color: #c9f12d;
+}
+
+.jl-match-menu .jl-mini-team-name {
+    width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+
+    text-align: center;
+    font-size: 10px;
+    font-weight: 850;
+    color: #e5eaf3;
+}
+
+.jl-match-menu .jl-versus {
+    text-align: center;
+    font-size: 12px;
+    font-weight: 1000;
+    color: #c9f12d;
+}
+
+.jl-match-menu .jl-match-card-main .jl-card-body {
+    min-height: 81px;
+}
+
+/* Остальные три карточки */
+
+.jl-match-menu .jl-match-card-comparison {
+    --card-accent: #64b8ff;
+}
+
+.jl-match-menu .jl-match-card-standings {
+    --card-accent: #c9f12d;
+}
+
+.jl-match-menu .jl-match-card-events {
+    --card-accent: #ff82a7;
+}
+
+.jl-match-menu .jl-match-card-comparison {
+    background:
+        radial-gradient(
+            circle at 100% 0%,
+            rgba(100,184,255,.14),
+            transparent 55%
+        ),
+        linear-gradient(145deg,#202d43,#141c2d);
+}
+
+.jl-match-menu .jl-match-card-events {
+    background:
+        radial-gradient(
+            circle at 100% 0%,
+            rgba(255,130,167,.12),
+            transparent 55%
+        ),
+        linear-gradient(145deg,#272537,#161d2e);
+}
+
+@media (max-width: 440px) {
+    .jl-match-menu {
+        grid-template-columns: 1fr;
+    }
+
+    .jl-match-menu .btn.jl-match-card {
+        min-height: 155px;
+    }
+
+    .jl-match-menu .jl-mini-logo {
+        width: 46px;
+        height: 46px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .jl-match-menu .btn.jl-match-card {
+        transition: none;
+    }
+}
+
+</style>
+
+
+<script id="jliga-match-menu-script">
+(() => {
+    "use strict";
+
+    const marker = "JLIGA_MATCH_MENU_DESIGN_V1";
+
+    const keys = [
+        "match",
+        "comparison",
+        "standings",
+        "events"
+    ];
+
+    const buttons = {};
+
+    for (const key of keys) {
+        buttons[key] = document.querySelector(
+            `[data-graphic="${key}"]`
+        );
+    }
+
+    if (keys.some(key => !buttons[key])) {
+        console.warn(
+            marker,
+            "Не найдены кнопки раздела Матч и турнир"
+        );
+        return;
+    }
+
+    const grid = buttons.match.parentElement;
+
+    if (!grid) return;
+
+    grid.classList.add("jl-match-menu");
+
+    const icons = {
+        comparison: `
+            <svg viewBox="0 0 24 24">
+                <rect x="3" y="4" width="7" height="16" rx="2"/>
+                <rect x="14" y="4" width="7" height="16" rx="2"/>
+                <path d="M6 15l1.5-4L9 15"/>
+                <path d="M17 9h2"/>
+                <path d="M17 13h2"/>
+                <path d="M17 17h2"/>
+            </svg>
+        `,
+        standings: `
+            <svg viewBox="0 0 24 24">
+                <path d="M8 3h8v7a4 4 0 0 1-8 0V3Z"/>
+                <path d="M8 5H4v3a4 4 0 0 0 4 4"/>
+                <path d="M16 5h4v3a4 4 0 0 1-4 4"/>
+                <path d="M12 14v4"/>
+                <path d="M8 21h8"/>
+                <path d="M10 18h4v3h-4z"/>
+            </svg>
+        `,
+        events: `
+            <svg viewBox="0 0 24 24">
+                <circle cx="9" cy="12" r="6"/>
+                <path d="m9 8 3 2-1 4H7l-1-4z"/>
+                <path d="M17 4v6"/>
+                <path d="M14 7h6"/>
+                <path d="M17 15v5"/>
+                <path d="M14.5 17.5h5"/>
+            </svg>
+        `
+    };
+
+    const info = {
+        comparison: {
+            number: "02",
+            title: "Сравнение",
+            description: "Две команды, статистика и показатели",
+            hint: "Статистика команд",
+            tag: "Аналитика"
+        },
+        standings: {
+            number: "03",
+            title: "Турнирная таблица",
+            description: "Места, очки и положение в турнире",
+            hint: "Таблица турнира",
+            tag: "Турнир"
+        },
+        events: {
+            number: "04",
+            title: "События матча",
+            description: "Голы, карточки, замены и хронология",
+            hint: "Хронология",
+            tag: "Live"
+        }
+    };
+
+    function span(className, text) {
+        const element = document.createElement("span");
+        element.className = className;
+
+        if (text != null) {
+            element.textContent = text;
+        }
+
+        return element;
+    }
+
+    function div(className) {
+        const element = document.createElement("div");
+        element.className = className;
+        return element;
+    }
+
+    function header(number, tag) {
+        const element = div("jl-card-header");
+
+        element.append(
+            span("jl-card-index", "J-LIGA / " + number),
+            span("jl-card-live", tag)
+        );
+
+        return element;
+    }
+
+    function footer(hint) {
+        const element = div("jl-card-footer");
+
+        element.append(
+            span("jl-card-hint", hint),
+            span("jl-card-arrow", "↗")
+        );
+
+        return element;
+    }
+
+    function createOtherCard(key) {
+        const button = buttons[key];
+        const data = info[key];
+
+        // Меняем только содержимое кнопки.
+        // data-graphic, onclick и другие обработчики
+        // остаются на прежнем DOM-элементе.
+        button.replaceChildren();
+
+        button.classList.add(
+            "jl-match-card",
+            "jl-match-card-" + key
+        );
+
+        const body = div("jl-card-body");
+
+        const icon = div("jl-icon-box");
+        icon.innerHTML = icons[key];
+
+        const text = div("jl-card-text");
+
+        text.append(
+            span("jl-card-title", data.title),
+            span("jl-card-description", data.description)
+        );
+
+        body.append(icon, text);
+
+        button.append(
+            header(data.number, data.tag),
+            body,
+            footer(data.hint)
+        );
+
+        button.title = "Показать: " + data.title;
+    }
+
+    function createTeam(side) {
+        const team = div("jl-mini-team");
+
+        const box = div("jl-mini-logo");
+
+        const fallback = span(
+            "jl-logo-fallback",
+            "⚽"
+        );
+
+        const image = document.createElement("img");
+        image.hidden = true;
+        image.alt = "";
+        image.dataset.jlLogo = side;
+
+        image.addEventListener("error", () => {
+            image.hidden = true;
+            fallback.hidden = false;
+        });
+
+        box.append(fallback, image);
+
+        const name = span(
+            "jl-mini-team-name",
+            side.toUpperCase()
+        );
+
+        name.dataset.jlName = side;
+
+        team.append(box, name);
+
+        return team;
+    }
+
+    function createMatchCard() {
+        const button = buttons.match;
+
+        button.replaceChildren();
+
+        button.classList.add(
+            "jl-match-card",
+            "jl-match-card-main"
+        );
+
+        const body = div("jl-card-body");
+        const teams = div("jl-match-teams");
+
+        teams.append(
+            createTeam("home"),
+            span("jl-versus", "VS"),
+            createTeam("away")
+        );
+
+        body.append(teams);
+
+        button.append(
+            header("01", "Превью"),
+            body,
+            footer("Информация о матче")
+        );
+
+        button.title = "Показать карточку матча";
+    }
+
+    createMatchCard();
+
+    createOtherCard("comparison");
+    createOtherCard("standings");
+    createOtherCard("events");
+
+    function currentState() {
+        try {
+            return (
+                window.JLigaStudio?.getState?.()
+                || null
+            );
+        } catch {
+            return null;
+        }
+    }
+
+    function setLogo(side, rawUrl) {
+        const img = buttons.match.querySelector(
+            `[data-jl-logo="${side}"]`
+        );
+
+        if (!img) return;
+
+        const fallback = img.previousElementSibling;
+
+        let safeUrl = "";
+
+        if (rawUrl) {
+            try {
+                const url = new URL(
+                    String(rawUrl),
+                    window.location.href
+                );
+
+                if (
+                    url.protocol === "http:" ||
+                    url.protocol === "https:"
+                ) {
+                    safeUrl = url.href;
+                }
+            } catch {
+                safeUrl = "";
+            }
+        }
+
+        if (!safeUrl) {
+            img.hidden = true;
+            img.removeAttribute("src");
+
+            if (fallback) {
+                fallback.hidden = false;
+            }
+
+            return;
+        }
+
+        if (img.src !== safeUrl) {
+            img.hidden = true;
+
+            if (fallback) {
+                fallback.hidden = false;
+            }
+
+            img.onload = () => {
+                img.hidden = false;
+
+                if (fallback) {
+                    fallback.hidden = true;
+                }
+            };
+
+            img.src = safeUrl;
+        }
+    }
+
+    function updateTeams() {
+        const state = currentState();
+
+        if (!state) return;
+
+        for (const side of ["home", "away"]) {
+            const nameElement = buttons.match.querySelector(
+                `[data-jl-name="${side}"]`
+            );
+
+            if (!nameElement) continue;
+
+            const custom = state[
+                `display_${side}_name`
+            ];
+
+            const original = (
+                state[`${side}_team_short_name`] ||
+                state[`${side}_team_name`] ||
+                side.toUpperCase()
+            );
+
+            const name = (
+                custom ||
+                original
+            );
+
+            if (nameElement.textContent !== name) {
+                nameElement.textContent = name;
+            }
+
+            setLogo(
+                side,
+                state[`${side}_team_logo_url`]
+            );
+        }
+    }
+
+    updateTeams();
+
+    // Состояние уже обновляется существующей
+    // логикой студии. Здесь читаем его
+    // для обновления только внешнего вида.
+    setInterval(updateTeams, 1500);
+
+    console.info(
+        "J-LIGA: оформление раздела «Матч и турнир» включено"
+    );
+})();
+</script>
+
 </body>
 
 </html>

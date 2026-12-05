@@ -584,6 +584,436 @@ body.debug #connection {
     display: none !important;
 }
 
+/* J-LIGA PREMATCH CARD V1 */
+#graphic.g-prematch {
+    left: 50%;
+    top: 50%;
+    bottom: auto;
+    width: 1140px;
+    max-height: 760px;
+    transform: translate(-50%, -50%);
+    animation: none;
+    filter: drop-shadow(0 18px 30px #0009);
+}
+#graphic.g-prematch .prematch-card {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(125deg, #10192f 0%, #182849 55%, #10192f 100%);
+    border: 2px solid #c9f12d;
+    border-radius: 22px;
+    padding: 38px 52px 48px;
+    box-shadow: inset 0 0 90px #c9f12d0b;
+}
+#graphic.g-prematch .prematch-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 40%, #ffffff07 50%, transparent 60%);
+    pointer-events: none;
+}
+#graphic.g-prematch .prematch-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 25px;
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: .5px;
+    color: #fff;
+}
+#graphic.g-prematch .prematch-competition {
+    color: #c9f12d;
+    text-align: right;
+    max-width: 430px;
+    overflow-wrap: anywhere;
+}
+#graphic.g-prematch .prematch-venue {
+    margin-top: 18px;
+    color: #c7d5e8;
+    font-size: 19px;
+    font-weight: 650;
+}
+#graphic.g-prematch .prematch-versus {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 145px minmax(0, 1fr);
+    align-items: center;
+    gap: 26px;
+    margin-top: 46px;
+}
+#graphic.g-prematch .prematch-team {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 19px;
+    min-width: 0;
+}
+#graphic.g-prematch .prematch-logo {
+    width: 168px;
+    height: 168px;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 12px #0005);
+}
+#graphic.g-prematch .prematch-name {
+    font-size: 30px;
+    font-weight: 950;
+    line-height: 1.15;
+    text-align: center;
+    overflow-wrap: anywhere;
+    text-transform: uppercase;
+}
+#graphic.g-prematch .prematch-vs {
+    color: #c9f12d;
+    text-align: center;
+    font-size: 45px;
+    font-weight: 1000;
+    letter-spacing: 4px;
+}
+#graphic.g-prematch .prematch-line {
+    width: 74px;
+    height: 5px;
+    background: #c9f12d;
+    margin: 25px auto 0;
+    border-radius: 10px;
+}
+
+
+/* JLIGA_BROADCAST_GRAPHICS_REDESIGN_V1 */
+
+.jtv-card {
+    width: 920px;
+    filter: drop-shadow(0 15px 28px #0008);
+}
+
+.jtv-card .g-head {
+    padding: 17px 25px;
+    font-size: 20px;
+    font-weight: 950;
+    color: #142039;
+    background: #c9f12d;
+    border-radius: 12px 12px 0 0;
+}
+
+.jtv-card .g-body {
+    padding: 25px;
+    background:
+        radial-gradient(
+            circle at 100% 0%,
+            #34516b55,
+            transparent 45%
+        ),
+        linear-gradient(135deg,#192843,#10182d);
+    border: 1px solid #43536a;
+    border-top: 0;
+    border-radius: 0 0 12px 12px;
+}
+
+.jtv-tag {
+    color: #c9f12d;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.jtv-muted {
+    color: #a8bad1;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.jtv-name {
+    font-size: 24px;
+    font-weight: 950;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.jtv-logo-box {
+    width: 100px;
+    height: 100px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: auto;
+    background: #ffffff13;
+    border: 1px solid #ffffff29;
+    border-radius: 18px;
+}
+
+.jtv-logo-box img {
+    max-width: 82px;
+    max-height: 82px;
+    object-fit: contain;
+}
+
+.jtv-logo-box img[hidden] {
+    display: none !important;
+}
+
+.jtv-logo-fallback {
+    color: #c9f12d;
+    font-size: 37px;
+    font-weight: 950;
+}
+
+.jtv-match-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 0 0 24px;
+    border-bottom: 1px solid #ffffff25;
+}
+
+.jtv-match-meta > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.jtv-match-meta > div:last-child {
+    text-align: right;
+}
+
+.jtv-versus-layout {
+    display: grid;
+    grid-template-columns: 1fr 150px 1fr;
+    gap: 22px;
+    align-items: center;
+    padding: 28px 4px 18px;
+}
+
+.jtv-team {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    gap: 14px;
+}
+
+.jtv-vs {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    color: #c9f12d;
+}
+
+.jtv-vs strong {
+    font-size: 50px;
+    font-weight: 1000;
+    line-height: 1;
+}
+
+.jtv-vs small {
+    font-size: 13px;
+    letter-spacing: 2px;
+    font-weight: 900;
+    color: #a7b9ce;
+}
+
+.jtv-bottom {
+    margin-top: 12px;
+    padding: 16px;
+    background: #ffffff0c;
+    border: 1px solid #ffffff20;
+    border-radius: 9px;
+    color: #b9c9d9;
+    font-size: 16px;
+    text-align: center;
+}
+
+.jtv-compare-top {
+    display: grid;
+    grid-template-columns: 1fr 110px 1fr;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.jtv-compare-top .jtv-logo-box {
+    width: 75px;
+    height: 75px;
+}
+
+.jtv-compare-top .jtv-logo-box img {
+    max-width: 63px;
+    max-height: 63px;
+}
+
+.jtv-compare-score {
+    color: #c9f12d;
+    text-align: center;
+    font-weight: 1000;
+    font-size: 38px;
+    white-space: nowrap;
+}
+
+.jtv-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.jtv-stat {
+    display: grid;
+    grid-template-columns: 58px 1fr 58px;
+    align-items: center;
+    gap: 17px;
+}
+
+.jtv-stat-value {
+    font-size: 24px;
+    font-weight: 950;
+    text-align: center;
+}
+
+.jtv-stat-main {
+    min-width: 0;
+}
+
+.jtv-stat-title {
+    text-align: center;
+    font-size: 14px;
+    color: #c3d0e0;
+    margin-bottom: 7px;
+    letter-spacing: .5px;
+}
+
+.jtv-stat-track {
+    height: 11px;
+    width: 100%;
+    display: flex;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #ffffff20;
+}
+
+.jtv-stat-home {
+    background: #c9f12d;
+}
+
+.jtv-stat-away {
+    background: #58b4ff;
+}
+
+.jtv-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 5px;
+    table-layout: fixed;
+    font-size: 17px;
+}
+
+.jtv-table th {
+    padding: 10px 8px;
+    color: #aabbd0;
+    font-size: 13px;
+    font-weight: 900;
+    text-align: center;
+}
+
+.jtv-table td {
+    padding: 11px 8px;
+    background: #ffffff0d;
+    text-align: center;
+    font-weight: 800;
+}
+
+.jtv-table th:nth-child(2),
+.jtv-table td:nth-child(2) {
+    text-align: left;
+    width: 39%;
+}
+
+.jtv-table tr.jtv-highlight td {
+    background: #c9f12d25;
+    border-top: 1px solid #c9f12d66;
+    border-bottom: 1px solid #c9f12d66;
+}
+
+.jtv-table td:first-child {
+    border-radius: 6px 0 0 6px;
+    color: #c9f12d;
+}
+
+.jtv-table td:last-child {
+    border-radius: 0 6px 6px 0;
+    color: #c9f12d;
+    font-size: 20px;
+}
+
+.jtv-table-team {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.jtv-table-team img {
+    width: 25px;
+    height: 25px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.jtv-table-team span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.jtv-events {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.jtv-event {
+    display: grid;
+    grid-template-columns: 55px minmax(0,1fr);
+    gap: 15px;
+    align-items: center;
+    min-height: 55px;
+    padding: 11px 15px;
+    border: 1px solid #ffffff1c;
+    border-left: 4px solid #c9f12d;
+    border-radius: 8px;
+    background: #ffffff0c;
+}
+
+.jtv-event-symbol {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    background: #c9f12d19;
+    border-radius: 9px;
+    font-size: 27px;
+    color: #c9f12d;
+}
+
+.jtv-event-text {
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.jtv-events-footer {
+    color: #aabbd0;
+    font-size: 14px;
+    padding: 12px 2px 0;
+}
+
+.jtv-card .g-empty {
+    padding: 30px 10px;
+    text-align: center;
+}
+
 </style>
 </head>
 
@@ -1396,15 +1826,103 @@ function showRoster(payload, kind) {
    STANDINGS
    ============================================ */
 
+
+// J-LIGA TV helpers for match, standings and events.
+
+function jtvTeamName(side) {
+    const custom = state?.[`display_${side}_name`];
+
+    return (
+        custom ||
+        team(side).name ||
+        state?.[`${side}_team_name`] ||
+        side.toUpperCase()
+    );
+}
+
+function jtvTeamLogo(side) {
+    return (
+        state?.[`${side}_team_logo_url`] ||
+        team(side).logo_url ||
+        ""
+    );
+}
+
+function jtvLogo(parent, rawUrl) {
+    const box = add(parent, "div", "jtv-logo-box");
+
+    if (
+        state?.display_show_logos === false ||
+        !rawUrl
+    ) {
+        add(box, "span", "jtv-logo-fallback", "⚽");
+        return;
+    }
+
+    const image = add(box, "img");
+
+    image.alt = "Эмблема команды";
+
+    image.onerror = () => {
+        image.hidden = true;
+
+        if (!box.querySelector(".jtv-logo-fallback")) {
+            add(box, "span", "jtv-logo-fallback", "⚽");
+        }
+    };
+
+    try {
+        const url = new URL(
+            String(rawUrl),
+            location.href
+        );
+
+        if (!["http:", "https:"].includes(url.protocol)) {
+            throw new Error("Invalid image protocol");
+        }
+
+        image.src = url.href;
+    } catch {
+        image.onerror();
+    }
+}
+
+function jtvTeamCard(parent, side) {
+    const section = add(parent, "div", "jtv-team");
+
+    jtvLogo(section, jtvTeamLogo(side));
+
+    add(
+        section,
+        "div",
+        "jtv-name",
+        jtvTeamName(side)
+    );
+
+    return section;
+}
+
+function jtvNumber(value) {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : 0;
+}
+
+
 function standingsGraphic() {
+    const match = snapshot?.match || {};
+
     const body = panel(
-        "g-table",
-        "ТУРНИРНАЯ ТАБЛИЦА · " +
-        (
-            snapshot?.match?.tournament_short_name ||
-            snapshot?.match?.tournament ||
-            "J-LIGA"
-        )
+        "jtv-card jtv-standings-card",
+        "J-LIGA · ТУРНИРНАЯ ТАБЛИЦА"
+    );
+
+    add(
+        body,
+        "div",
+        "jtv-tag",
+        match.tournament_short_name ||
+        match.tournament ||
+        "J-LIGA"
     );
 
     const rows = snapshot?.standings || [];
@@ -1417,60 +1935,106 @@ function standingsGraphic() {
         return;
     }
 
-    const table = add(body, "table");
-
-    const head = add(
-        table,
-        "thead"
+    const table = add(
+        body,
+        "table",
+        "jtv-table"
     );
 
-    const tr = add(
-        head,
-        "tr"
-    );
+    const thead = add(table, "thead");
+    const heading = add(thead, "tr");
 
-    [
-        "#",
-        "Команда",
-        "И",
-        "В",
-        "Н",
-        "П",
-        "М",
-        "О"
-    ].forEach(value => {
-        add(tr, "th", "", value);
-    });
+    for (const value of [
+        "#", "КОМАНДА", "И", "В", "Н", "П", "М", "О"
+    ]) {
+        add(heading, "th", "", value);
+    }
 
-    const tbody = add(
-        table,
-        "tbody"
-    );
+    const tbody = add(table, "tbody");
 
     rows.slice(0, 12).forEach((row, index) => {
         const focused =
-            row.team_id === team("home").id ||
-            row.team_id === team("away").id;
+            String(row.team_id) === String(team("home").id) ||
+            String(row.team_id) === String(team("away").id);
 
         const tr = add(
             tbody,
             "tr",
-            focused ? "focus" : ""
+            focused ? "jtv-highlight" : ""
         );
 
-        [
-            index + 1,
-            row.name,
+        add(
+            tr,
+            "td",
+            "",
+            index + 1
+        );
+
+        const nameCell = add(tr, "td");
+
+        const teamRow = add(
+            nameCell,
+            "div",
+            "jtv-table-team"
+        );
+
+        const knownSide =
+            String(row.team_id) === String(team("home").id)
+                ? "home"
+                : String(row.team_id) === String(team("away").id)
+                    ? "away"
+                    : null;
+
+        const logoUrl =
+            row.logo_url ||
+            (knownSide ? jtvTeamLogo(knownSide) : "");
+
+        if (
+            state?.display_show_logos !== false &&
+            logoUrl
+        ) {
+            const image = add(
+                teamRow,
+                "img"
+            );
+
+            safeImage(image, logoUrl);
+        }
+
+        add(
+            teamRow,
+            "span",
+            "",
+            knownSide
+                ? jtvTeamName(knownSide)
+                : row.name || "Команда"
+        );
+
+        const values = [
             row.played,
             row.wins,
             row.draws,
             row.losses,
-            `${row.goals_for}:${row.goals_against}`,
+            `${row.goals_for ?? 0}:${row.goals_against ?? 0}`,
             row.points
-        ].forEach(value => {
-            add(tr, "td", "", value);
-        });
+        ];
+
+        for (const value of values) {
+            add(
+                tr,
+                "td",
+                "",
+                value ?? 0
+            );
+        }
     });
+
+    add(
+        body,
+        "div",
+        "jtv-bottom",
+        "Выделенные команды участвуют в текущем матче"
+    );
 }
 
 
@@ -1480,77 +2044,129 @@ function standingsGraphic() {
 
 function comparisonGraphic() {
     const body = panel(
-        "g-compare",
-        "СРАВНЕНИЕ · " +
-        `${team("home").short_name} / ${team("away").short_name}`
+        "jtv-card jtv-comparison-card",
+        "J-LIGA · СРАВНЕНИЕ КОМАНД"
     );
 
-    const events =
-        snapshot?.events || [];
+    const header = add(
+        body,
+        "div",
+        "jtv-compare-top"
+    );
+
+    jtvTeamCard(header, "home");
+
+    const score = add(
+        header,
+        "div",
+        "jtv-compare-score"
+    );
+
+    score.textContent =
+        `${jtvNumber(state?.home_score)} : ` +
+        `${jtvNumber(state?.away_score)}`;
+
+    jtvTeamCard(header, "away");
+
+    const events = snapshot?.events || [];
 
     const count = (side, types) =>
         events.filter(event =>
-            event.team_id === team(side).id &&
+            String(event.team_id) ===
+                String(team(side).id) &&
             types.includes(event.event_type)
         ).length;
 
-    const rows = [
+    const stats = [
         [
-            state?.home_score,
-            "СЧЁТ",
-            state?.away_score
+            "ГОЛЫ",
+            jtvNumber(state?.home_score),
+            jtvNumber(state?.away_score)
         ],
         [
+            "ЖЁЛТЫЕ КАРТОЧКИ",
             count("home", ["yellow_card"]),
-            "ЖЁЛТЫЕ",
             count("away", ["yellow_card"])
         ],
         [
+            "КРАСНЫЕ КАРТОЧКИ",
             count("home", ["red_card"]),
-            "КРАСНЫЕ",
             count("away", ["red_card"])
         ],
         [
+            "ГОЛЫ С ПЕНАЛЬТИ",
             count("home", ["penalty_goal"]),
-            "ПЕНАЛЬТИ (ГОЛ)",
             count("away", ["penalty_goal"])
         ]
     ];
 
-    for (const [home, title, away] of rows) {
-        const row = add(
-            body,
+    const list = add(body, "div", "jtv-stats");
+
+    for (const [title, home, away] of stats) {
+        const row = add(list, "div", "jtv-stat");
+
+        add(
+            row,
             "div",
-            "compare-row"
+            "jtv-stat-value",
+            home
+        );
+
+        const main = add(
+            row,
+            "div",
+            "jtv-stat-main"
         );
 
         add(
-            row,
-            "strong",
-            "",
-            home ?? 0
-        );
-
-        add(
-            row,
-            "span",
-            "",
+            main,
+            "div",
+            "jtv-stat-title",
             title
         );
 
+        const track = add(
+            main,
+            "div",
+            "jtv-stat-track"
+        );
+
+        const total = home + away;
+
+        const homePercent = total
+            ? (home / total) * 100
+            : 50;
+
+        const homeBar = add(
+            track,
+            "div",
+            "jtv-stat-home"
+        );
+
+        homeBar.style.width = `${homePercent}%`;
+
+        const awayBar = add(
+            track,
+            "div",
+            "jtv-stat-away"
+        );
+
+        awayBar.style.width =
+            `${100 - homePercent}%`;
+
         add(
             row,
-            "strong",
-            "",
-            away ?? 0
+            "div",
+            "jtv-stat-value",
+            away
         );
     }
 
     add(
         body,
         "div",
-        "g-foot",
-        "Карточки и пенальти — по зарегистрированным событиям матча"
+        "jtv-bottom",
+        "Статистика рассчитана по зарегистрированным событиям"
     );
 }
 
@@ -1559,77 +2175,140 @@ function comparisonGraphic() {
    MATCH INFORMATION / EVENTS
    ============================================ */
 
+/* J-LIGA PREMATCH CARD RENDER V1 */
 function matchInfo(payload) {
-    const body = panel(
-        "g-info",
-        payload.heading ||
-        "ИНФОРМАЦИЯ О МАТЧЕ"
-    );
-
+    // Сохраняем работу кнопки «События матча».
     if (
         Array.isArray(payload.lines) &&
         payload.lines.length
     ) {
-        payload.lines
-            .slice(0, 14)
-            .forEach(value => {
-                add(
-                    body,
-                    "div",
-                    "list-row",
-                    value
-                );
-            });
+        const body = panel(
+            "jtv-card jtv-events-card",
+            payload.heading || "СОБЫТИЯ МАТЧА"
+        );
+
+        const events = add(body, "div", "jtv-events");
+
+        for (const raw of payload.lines.slice(0, 12)) {
+            const value = String(raw);
+
+            let symbol = "⚽";
+
+            if (/ж[её]лт|yellow/i.test(value)) {
+                symbol = "🟨";
+            } else if (/красн|red/i.test(value)) {
+                symbol = "🟥";
+            } else if (/замен|substitution/i.test(value)) {
+                symbol = "🔄";
+            } else if (/гол|goal|пенальти/i.test(value)) {
+                symbol = "⚽";
+            } else {
+                symbol = "◆";
+            }
+
+            const item = add(
+                events,
+                "div",
+                "jtv-event"
+            );
+
+            add(
+                item,
+                "div",
+                "jtv-event-symbol",
+                symbol
+            );
+
+            add(
+                item,
+                "div",
+                "jtv-event-text",
+                value
+            );
+        }
+
+        add(
+            body,
+            "div",
+            "jtv-events-footer",
+            "J-LIGA · ХРОНОЛОГИЯ МАТЧА"
+        );
 
         return;
     }
 
     const match = snapshot?.match || {};
 
-    line(
-        body,
-        "Матч",
-        `${team("home").name} — ${team("away").name}`
+    const body = panel(
+        "jtv-card jtv-match-card",
+        "J-LIGA · ПРЕДСТАВЛЕНИЕ МАТЧА"
     );
 
-    line(
+    const meta = add(
         body,
-        "Турнир",
-        match.tournament || "J-LIGA"
+        "div",
+        "jtv-match-meta"
     );
 
-    line(
-        body,
-        "Дата",
+    const left = add(meta, "div");
+
+    add(
+        left,
+        "div",
+        "jtv-tag",
         dateText(match.date)
     );
 
-    if (match.stadium) {
-        line(
-            body,
-            "Стадион",
-            match.stadium
-        );
-    }
+    add(
+        left,
+        "div",
+        "jtv-muted",
+        match.stadium || "Стадион не указан"
+    );
 
-    if (
-        match.round !== null &&
-        match.round !== undefined
-    ) {
-        line(
-            body,
-            "Тур",
-            match.round
-        );
-    }
+    const right = add(meta, "div");
 
-    if (match.group) {
-        line(
-            body,
-            "Группа",
-            match.group
-        );
-    }
+    add(
+        right,
+        "div",
+        "jtv-tag",
+        match.tournament_short_name ||
+        match.tournament ||
+        "J-LIGA"
+    );
+
+    add(
+        right,
+        "div",
+        "jtv-muted",
+        match.round != null
+            ? `ТУР ${match.round}`
+            : "ФУТБОЛЬНЫЙ МАТЧ"
+    );
+
+    const teams = add(
+        body,
+        "div",
+        "jtv-versus-layout"
+    );
+
+    jtvTeamCard(teams, "home");
+
+    const center = add(teams, "div", "jtv-vs");
+
+    add(center, "strong", "", "VS");
+    add(center, "small", "", "MATCH DAY");
+
+    jtvTeamCard(teams, "away");
+
+    add(
+        body,
+        "div",
+        "jtv-bottom",
+        match.group
+            ? `ГРУППА ${match.group} · J-LIGA`
+            : "J-LIGA · ОФИЦИАЛЬНАЯ ИНФОРМАЦИЯ О МАТЧЕ"
+    );
 }
 
 
@@ -1809,7 +2488,9 @@ function renderGraphic() {
     // Изменение данных БД тоже вызывает
     // обновление активного шаблона.
     const dataKey =
-        type === "STANDINGS"
+        type === "MATCH_INFO"
+            ? [snapshot?.match, snapshot?.teams, state?.display_home_name, state?.display_away_name, state?.display_show_logos]
+            : type === "STANDINGS"
             ? snapshot?.standings
             : ["LINEUP", "BENCH", "COACH"].includes(type)
                 ? snapshot?.teams
@@ -2186,6 +2867,243 @@ addEventListener("pagehide", () => {
 <!-- J-LIGA STARTING LINEUPS START -->
 <script src="/static/js/jliga-starting-lineups.js"></script>
 <!-- J-LIGA STARTING LINEUPS END -->
+
+
+<!-- JLIGA_EVENTS_PAGINATION_V1 -->
+<style>
+/* Компактная телевизионная графика событий */
+
+#graphic:has(.jtv-events) {
+    max-height: 680px !important;
+}
+
+#graphic .jtv-events-card {
+    max-height: 680px;
+}
+
+#graphic .jtv-events-card .g-body {
+    padding: 16px 20px 18px !important;
+}
+
+#graphic .jtv-events {
+    display: flex;
+    flex-direction: column;
+    gap: 7px !important;
+}
+
+#graphic .jtv-event {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+
+    min-height: 49px !important;
+    padding: 5px 11px !important;
+    border-radius: 7px;
+}
+
+#graphic .jtv-event-symbol {
+    width: 36px !important;
+    height: 36px !important;
+    font-size: 20px !important;
+}
+
+#graphic .jtv-event-text {
+    font-size: 16px !important;
+    line-height: 1.2 !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#graphic .jtv-event.jl-page-hidden {
+    display: none !important;
+}
+
+#graphic .jl-events-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    margin-top: 13px;
+    padding: 9px 12px;
+
+    background: rgba(201, 241, 45, 0.08);
+    border: 1px solid rgba(201, 241, 45, 0.25);
+    border-radius: 7px;
+
+    color: #c9f12d;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+}
+
+#graphic .jtv-events-footer {
+    font-size: 12px !important;
+    padding-top: 9px !important;
+}
+</style>
+
+<script>
+(() => {
+    "use strict";
+
+    const PAGE_SIZE = 6;
+    const PAGE_DURATION = 6000;
+
+    let currentList = null;
+    let currentCount = 0;
+    let currentPage = 0;
+    let lastChange = Date.now();
+
+    function getElements() {
+        const graphic = document.getElementById("graphic");
+
+        if (!graphic) {
+            return null;
+        }
+
+        const list = graphic.querySelector(".jtv-events");
+
+        if (!list) {
+            return null;
+        }
+
+        const items = Array.from(
+            list.querySelectorAll(":scope > .jtv-event")
+        );
+
+        const body = list.parentElement;
+
+        if (!body) {
+            return null;
+        }
+
+        return {
+            list,
+            items,
+            body
+        };
+    }
+
+    function renderPage(data) {
+        const {
+            list,
+            items,
+            body
+        } = data;
+
+        const totalPages = Math.max(
+            1,
+            Math.ceil(items.length / PAGE_SIZE)
+        );
+
+        if (currentPage >= totalPages) {
+            currentPage = 0;
+        }
+
+        const first = currentPage * PAGE_SIZE;
+        const last = first + PAGE_SIZE;
+
+        items.forEach((item, index) => {
+            item.classList.toggle(
+                "jl-page-hidden",
+                index < first || index >= last
+            );
+        });
+
+        let footer = body.querySelector(
+            ".jl-events-pagination"
+        );
+
+        if (!footer) {
+            footer = document.createElement("div");
+            footer.className = "jl-events-pagination";
+
+            const title = document.createElement("span");
+            title.textContent = "J-LIGA · СОБЫТИЯ";
+
+            const counter = document.createElement("span");
+            counter.className = "jl-events-counter";
+
+            footer.append(title, counter);
+
+            const existingFooter = body.querySelector(
+                ".jtv-events-footer"
+            );
+
+            if (existingFooter) {
+                body.insertBefore(
+                    footer,
+                    existingFooter
+                );
+            } else {
+                body.append(footer);
+            }
+        }
+
+        const counter = footer.querySelector(
+            ".jl-events-counter"
+        );
+
+        if (counter) {
+            counter.textContent =
+                `${currentPage + 1} / ${totalPages}`;
+        }
+
+        footer.style.display =
+            totalPages > 1 ? "flex" : "none";
+    }
+
+    function update() {
+        const data = getElements();
+
+        if (!data) {
+            currentList = null;
+            currentCount = 0;
+            currentPage = 0;
+            return;
+        }
+
+        const changed =
+            data.list !== currentList ||
+            data.items.length !== currentCount;
+
+        if (changed) {
+            currentList = data.list;
+            currentCount = data.items.length;
+            currentPage = 0;
+            lastChange = Date.now();
+        }
+
+        const totalPages = Math.max(
+            1,
+            Math.ceil(data.items.length / PAGE_SIZE)
+        );
+
+        if (
+            totalPages > 1 &&
+            Date.now() - lastChange >= PAGE_DURATION
+        ) {
+            currentPage = (
+                currentPage + 1
+            ) % totalPages;
+
+            lastChange = Date.now();
+        }
+
+        renderPage(data);
+    }
+
+    setInterval(update, 250);
+
+    update();
+
+    console.info(
+        "J-LIGA: события разбиты на страницы"
+    );
+})();
+</script>
 
 </body>
 </html>
