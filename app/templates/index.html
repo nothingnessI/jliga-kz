@@ -85,8 +85,8 @@
                                 <span class="text-truncate fw-bold" style="max-width: 65%;">{{ match.tournament.name }}</span>
                                 <span class="text-danger fw-bold">
                                     <i class="bi bi-clock me-1"></i>
-                                    {% if match.match_date %}
-                                        {{ match.match_date.strftime('%d.%m %H:%M') }}
+                                    {% if match.local_match_date %}
+                                        {{ match.local_match_date.strftime('%d.%m %H:%M') }}
                                     {% else %}
                                         TBA
                                     {% endif %}
@@ -166,7 +166,6 @@
                 <div class="col-12"><div class="alert alert-light border text-center py-4 text-muted">Новостей пока нет.</div></div>
                 {% endfor %}
             </div>
-
         </div>
 
         <!-- ПРАВАЯ КОЛОНКА -->

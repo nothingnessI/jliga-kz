@@ -154,9 +154,9 @@
                     <!-- 1. ЛЕВАЯ КОЛОНКА (ДАТА) -->
                     <div class="match-col-date d-flex flex-row flex-md-column justify-content-between justify-content-md-center align-items-center pb-2 pb-md-0 mb-2 mb-md-0">
                         <div class="text-start text-md-center w-100">
-                            {% if m.match_date %}
-                                <div class="text-dark fw-bold" style="font-size: 15px;">{{ m.match_date.strftime('%d.%m.%Y') }}</div>
-                                <div class="text-muted small fw-bold"><i class="bi bi-clock"></i> {{ m.match_date.strftime('%H:%M') }}</div>
+                            {% if m.local_match_date %}
+                                <div class="text-dark fw-bold" style="font-size: 15px;">{{ m.local_match_date.strftime('%d.%m.%Y') }}</div>
+                                <div class="text-muted small fw-bold"><i class="bi bi-clock"></i> {{ m.local_match_date.strftime('%H:%M') }}</div>
                             {% else %}
                                 <div class="text-muted fw-bold small">Дата</div>
                                 <div class="text-muted fw-bold fs-6">TBA</div>
