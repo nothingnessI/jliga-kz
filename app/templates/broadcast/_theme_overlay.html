@@ -726,6 +726,13 @@ body.bt-bundesliga-card #btScoreboard {
         animation: none !important;
     }
 }
+
+/* J-LIGA: скрытие эмблем в телевизионных стилях */
+#btScoreboard.bt-hide-team-logos
+.bt-crest {
+    display: none !important;
+}
+
 </style>
 
 <script id="jliga-visual-profiles-script">
@@ -859,18 +866,39 @@ body.bt-bundesliga-card #btScoreboard {
     }
 
     function logo(key, fromId) {
-        const src = el(fromId)?.getAttribute("src") || "";
         const image = get(key);
 
         if (!image) return;
 
+        const s = model();
+
+        // Учитываем переключатель из Broadcast Studio.
+        const showLogos =
+            s?.display_show_logos !== false;
+
+        if (!showLogos) {
+            image.hidden = true;
+            image.style.setProperty(
+                "display",
+                "none",
+                "important"
+            );
+            return;
+        }
+
+        const src =
+            el(fromId)?.getAttribute("src") || "";
+
         if (!src) {
             image.hidden = true;
+            image.style.removeProperty("display");
             image.removeAttribute("src");
             return;
         }
 
+        // Возвращаем логотип, когда галочка включена.
         image.hidden = false;
+        image.style.removeProperty("display");
 
         if (image.getAttribute("src") !== src) {
             image.setAttribute("src", src);
@@ -892,6 +920,16 @@ body.bt-bundesliga-card #btScoreboard {
 
     function syncScore() {
         const visible = isVisible();
+
+        // J-LIGA THEME LOGO VISIBILITY FIX V3
+        const showLogos =
+            model()?.display_show_logos !== false;
+
+        scorebug.classList.toggle(
+            "bt-hide-team-logos",
+            !showLogos
+        );
+
         scorebug.classList.toggle("bt-off", !visible);
 
         if (!visible) return;

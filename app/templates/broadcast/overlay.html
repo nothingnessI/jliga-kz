@@ -578,6 +578,12 @@ body.debug #connection {
     animation: jliga-score-change .7s ease-out;
 }
 
+/* J-LIGA scoreboard logos visibility v2 */
+#scoreboard.jliga-hide-logos #homeLogo,
+#scoreboard.jliga-hide-logos #awayLogo {
+    display: none !important;
+}
+
 </style>
 </head>
 
@@ -1105,6 +1111,12 @@ function dateText(raw) {
 function displayScoreboard() {
     if (!state) return;
 
+    // Закрепляем видимость логотипов при каждом обновлении.
+    $("scoreboard").classList.toggle(
+        "jliga-hide-logos",
+        state.display_show_logos === false
+    );
+
     $("scoreboard").classList.toggle(
         "hidden",
         state.scoreboard_visible === false ||
@@ -1116,11 +1128,13 @@ function displayScoreboard() {
     );
 
     $("home").textContent =
+        state.display_home_name ||
         state.home_team_short_name ||
         team("home").short_name ||
         "HOME";
 
     $("away").textContent =
+        state.display_away_name ||
         state.away_team_short_name ||
         team("away").short_name ||
         "AWAY";
@@ -1142,6 +1156,11 @@ function displayScoreboard() {
         state.away_team_logo_url ||
         team("away").logo_url
     );
+
+    if (state.display_show_logos === false) {
+        $("homeLogo").style.display = "none";
+        $("awayLogo").style.display = "none";
+    }
 
     const added = Number(
         state.added_time_minutes
@@ -1892,6 +1911,24 @@ function applyState(next) {
             Number(next.away_score)
         );
 
+    if (state) {
+        next = {
+            ...next,
+
+            display_home_name:
+                next.display_home_name ??
+                state.display_home_name,
+
+            display_away_name:
+                next.display_away_name ??
+                state.display_away_name,
+
+            display_show_logos:
+                next.display_show_logos ??
+                state.display_show_logos
+        };
+    }
+
     state = next;
     receivedAt = performance.now();
 
@@ -2051,6 +2088,52 @@ function connect() {
 }
 
 
+// Keep scoreboard display settings synchronized.
+
+async function refreshDisplaySettings() {
+    if (stopped) return;
+
+    try {
+        const response = await fetch(
+            `${BASE}/public`,
+            {
+                cache: "no-store"
+            }
+        );
+
+        if (!response.ok) return;
+
+        const latest = await response.json();
+
+        if (!state) {
+            applyState(latest);
+
+        } else {
+            state = {
+                ...state,
+
+                display_home_name:
+                    latest.display_home_name,
+
+                display_away_name:
+                    latest.display_away_name,
+
+                display_show_logos:
+                    latest.display_show_logos
+            };
+
+            displayScoreboard();
+        }
+
+    } catch (error) {
+        console.warn(
+            "Broadcast display settings:",
+            error
+        );
+    }
+}
+
+
 /* ============================================
    START
    ============================================ */
@@ -2060,6 +2143,13 @@ if (
     SESSION_ID > 0
 ) {
     loadSnapshot();
+    refreshDisplaySettings();
+
+    setInterval(
+        refreshDisplaySettings,
+        3000
+    );
+
     connect();
 
     // Даже если WebSocket недоступен,

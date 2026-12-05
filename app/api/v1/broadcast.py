@@ -8,6 +8,7 @@ from collections.abc import Awaitable, Callable
 from typing import Any
 
 import httpx
+from pydantic import BaseModel, Field
 
 from fastapi import (
     APIRouter,
@@ -76,6 +77,12 @@ def get_weather_config(name: str, default: str = "") -> str:
     return default
 
 
+class BroadcastDisplayUpdate(BaseModel):
+    home_name: str = Field(default="", max_length=60)
+    away_name: str = Field(default="", max_length=60)
+    show_logos: bool = True
+
+
 def create_broadcast_router(
     get_db: Callable[..., Any],
     require_operator: Callable[..., Any],
@@ -94,6 +101,10 @@ def create_broadcast_router(
         "until": 0.0,
         "value": None,
     }
+
+    # Temporary per-session controls: no database changes.
+    # Requires one server worker; resets after restart.
+    display_settings: dict[int, dict[str, Any]] = {}
 
     async def full_state(
         db: AsyncSession,
@@ -129,6 +140,11 @@ def create_broadcast_router(
                 result[f"{side}_team_logo_url"] = (
                     team.logo_url if team else None
                 )
+
+        display = display_settings.get(session.id, {})
+        result["display_home_name"] = display.get("home_name", "")
+        result["display_away_name"] = display.get("away_name", "")
+        result["display_show_logos"] = display.get("show_logos", True)
 
         return result
 
@@ -390,6 +406,33 @@ def create_broadcast_router(
         except Exception:
             await db.rollback()
             raise
+
+        await broadcast_realtime.broadcast_state(
+            session_id,
+            result,
+        )
+
+        return result
+
+    @router.put("/sessions/{session_id}/display")
+    async def update_display(
+        session_id: int,
+        data: BroadcastDisplayUpdate,
+        db: AsyncSession = Depends(get_db),
+        operator: Any = Depends(require_operator),
+    ):
+        session = await BroadcastService.get_session(
+            db,
+            session_id,
+        )
+
+        display_settings[session_id] = {
+            "home_name": data.home_name.strip(),
+            "away_name": data.away_name.strip(),
+            "show_logos": data.show_logos,
+        }
+
+        result = await full_state(db, session)
 
         await broadcast_realtime.broadcast_state(
             session_id,

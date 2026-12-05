@@ -1335,6 +1335,46 @@ body {
 
 
 
+                <div class="label">Оформление эфирного табло</div>
+
+                <div class="grid2">
+                    <input
+                        class="field"
+                        id="broadcastHomeLabel"
+                        maxlength="60"
+                        placeholder="Название HOME"
+                    >
+
+                    <input
+                        class="field"
+                        id="broadcastAwayLabel"
+                        maxlength="60"
+                        placeholder="Название AWAY"
+                    >
+                </div>
+
+                <label class="row spaced">
+                    <input
+                        id="broadcastShowLogos"
+                        type="checkbox"
+                        checked
+                    >
+                    Показывать логотипы команд
+                </label>
+
+                <button
+                    type="button"
+                    class="btn wide spaced"
+                    id="broadcastSaveDisplay"
+                >
+                    Применить оформление в эфире
+                </button>
+
+                <div class="hint">
+                    Пустое название — исходное название команды.
+                    Настройки сбрасываются после перезапуска сервера.
+                </div>
+
                 <div class="label">Табло</div>
 
 
@@ -2904,6 +2944,36 @@ function applyState(next) {
 
 
     tick();
+
+    const homeLabel = $("broadcastHomeLabel");
+    const awayLabel = $("broadcastAwayLabel");
+    const showLogos = $("broadcastShowLogos");
+
+    if (
+        homeLabel &&
+        document.activeElement !== homeLabel
+    ) {
+        homeLabel.value = next.display_home_name || "";
+        homeLabel.placeholder =
+            next.home_team_short_name || "HOME";
+    }
+
+    if (
+        awayLabel &&
+        document.activeElement !== awayLabel
+    ) {
+        awayLabel.value = next.display_away_name || "";
+        awayLabel.placeholder =
+            next.away_team_short_name || "AWAY";
+    }
+
+    if (
+        showLogos &&
+        document.activeElement !== showLogos
+    ) {
+        showLogos.checked =
+            next.display_show_logos !== false;
+    }
 
 }
 
@@ -5444,6 +5514,63 @@ window.JLigaStudio = {
 
 
 
+
+// Broadcast scoreboard appearance.
+// Does not modify actual teams.
+
+$("broadcastSaveDisplay").onclick = async () => {
+    const button = $("broadcastSaveDisplay");
+
+    if (button.disabled) return;
+
+    button.disabled = true;
+
+    try {
+        const updated = await api(
+            `${BASE}/display`,
+            {
+                method: "PUT",
+
+                headers: {
+                    "Content-Type": "application/json"
+                },
+
+                body: JSON.stringify({
+                    home_name:
+                        $("broadcastHomeLabel").value.trim(),
+
+                    away_name:
+                        $("broadcastAwayLabel").value.trim(),
+
+                    show_logos:
+                        $("broadcastShowLogos").checked
+                })
+            }
+        );
+
+        applyState(updated);
+
+        statusMessage(
+            "Оформление табло применено в OBS/vMix"
+        );
+
+    } catch (error) {
+        statusMessage(
+            `Ошибка оформления: ${error.message}`,
+            true
+        );
+
+    } finally {
+        button.disabled = false;
+    }
+};
+
+
+// J-LIGA instant logo visibility v2
+// Галочка применяет изменение сразу.
+$("broadcastShowLogos").addEventListener("change", () => {
+    $("broadcastSaveDisplay").click();
+});
 
 /* =====================================================
 
