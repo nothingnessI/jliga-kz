@@ -131,7 +131,7 @@ html, body {
     width: 800px;
     max-height: 830px;
     filter: drop-shadow(0 10px 22px #0008);
-    animation: slide .26s ease-out;
+    animation: slide .12s ease-out;
 }
 
 @keyframes slide {
@@ -450,7 +450,7 @@ body.debug #connection {
     position: absolute;
     top: 54px;
     right: 54px;
-    display: flex;
+    display: none;
     align-items: center;
     gap: 14px;
     min-width: 280px;
@@ -501,7 +501,7 @@ body.debug #connection {
 
 .g-event.goal {
     width: 830px;
-    animation: jliga-goal-appear .65s
+    animation: jliga-goal-appear .16s
         cubic-bezier(.2, .8, .2, 1) both;
 }
 
@@ -524,7 +524,7 @@ body.debug #connection {
 
 .g-event.goal .event-symbol {
     font-size: 82px;
-    animation: jliga-ball-appear .75s .18s both;
+    animation: jliga-ball-appear .16s 0s both;
 }
 
 .g-event.goal .event-player {
@@ -1749,6 +1749,20 @@ function genericGraphic(type, payload) {
 
 function renderGraphic() {
     const outer = $("graphic");
+    const weather = $("weatherAlmaty");
+    const weatherActive = Boolean(
+        state &&
+        state.active_graphic === "MATCH_INFO" &&
+        state.graphic_payload?.template === "J_LIGA_ALMATY_WEATHER_V1" &&
+        LAYER !== "scoreboard" &&
+        !(PARAMS.get("onair") === "1" && !state.is_active)
+    );
+    if (weather) weather.style.display = weatherActive ? "flex" : "none";
+    if (weatherActive) {
+        outer.className = "graphic hidden";
+        lastGraphicKey = "";
+        return;
+    }
 
     if (
         !state ||
@@ -2083,8 +2097,5 @@ addEventListener("pagehide", () => {
 <script src="/static/js/jliga-starting-lineups.js"></script>
 <!-- J-LIGA STARTING LINEUPS END -->
 
-<!-- J-LIGA FAST CONTROLS START -->
-<script src="/static/js/jliga-broadcast-fast-controls.js?v=2"></script>
-<!-- J-LIGA FAST CONTROLS END -->
 </body>
 </html>

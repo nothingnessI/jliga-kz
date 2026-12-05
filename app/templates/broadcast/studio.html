@@ -1,5 +1,3 @@
-
-
 <!DOCTYPE html>
 
 <html lang="ru" class="jliga-studio">
@@ -3131,43 +3129,72 @@ async function command(
 
 
 
-function showGraphic(
+let graphicToggleBusy = false;
 
-    graphic_type,
-
-    payload = {}
-
-) {
-
-    $("graphicType").value = graphic_type;
-
-
-
-    $("graphicPayload").value =
-
-        JSON.stringify(payload, null, 2);
-
-
-
-    return command(
-
-        "SHOW_GRAPHIC",
-
-        {
-
-            graphic_type,
-
-            payload
-
-        }
-
-    );
-
+function graphicButtonKey(type, payload = {}) {
+    if (typeof payload.__jliga_button === "string") return payload.__jliga_button;
+    if (type === "LOWER_THIRD") {
+        if (payload.title === "ТАЙМ-АУТ") return `timeout:${payload.subtitle || ""}`;
+        if (payload.title === "СЛЕДУЮЩИЙ МАТЧ") return "announcement";
+        return "title";
+    }
+    if (type === "LINEUP" && payload.template) {
+        return `starting-lineup:${payload.template}:${payload.match_id ?? ""}`;
+    }
+    return `manual:${type}`;
 }
 
+async function showGraphic(graphic_type, payload = {}, buttonKey = null) {
+    const type = String(graphic_type || "").toUpperCase();
+    if (!type || !payload || Array.isArray(payload) || typeof payload !== "object") {
+        statusMessage("Неверные параметры графики", true);
+        return false;
+    }
+    if (graphicToggleBusy || commandBusy || eventBusy) return false;
 
-
-
+    const key = buttonKey || graphicButtonKey(type, payload);
+    $("graphicType").value = type;
+    $("graphicPayload").value = JSON.stringify(payload, null, 2);
+    graphicToggleBusy = true;
+    try {
+        for (let attempt = 0; attempt < 2; attempt++) {
+            const latest = await api(BASE);
+            applyState(latest);
+            const oldPayload = latest.graphic_payload || {};
+            const active = latest.active_graphic === type && (
+                graphicButtonKey(type, oldPayload) === key ||
+                (!oldPayload.__jliga_button &&
+                 JSON.stringify(oldPayload) === JSON.stringify(payload))
+            );
+            const action = active ? "HIDE_GRAPHIC" : "SHOW_GRAPHIC";
+            try {
+                const next = await api(`${BASE}/commands`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        action,
+                        expected_revision: latest.revision,
+                        payload: active ? {} : {
+                            graphic_type: type,
+                            payload: { ...payload, __jliga_button: key }
+                        }
+                    })
+                });
+                applyState(next);
+                statusMessage(active ? "Графика скрыта" : "Графика показана");
+                return true;
+            } catch (error) {
+                if (error.code !== 409 || attempt === 1) throw error;
+            }
+        }
+    } catch (error) {
+        statusMessage(`Графика: ${error.message}`, true);
+        return false;
+    } finally {
+        graphicToggleBusy = false;
+    }
+    return false;
+}
 
 /* =====================================================
 
@@ -5539,10 +5566,6 @@ init();
 <script src="/static/js/jliga-starting-lineups.js"></script>
 <!-- J-LIGA STARTING LINEUPS END -->
 
-<!-- J-LIGA FAST CONTROLS START -->
-<script src="/static/js/jliga-broadcast-fast-controls.js?v=2"></script>
-<!-- J-LIGA FAST CONTROLS END -->
 </body>
 
 </html>
-
