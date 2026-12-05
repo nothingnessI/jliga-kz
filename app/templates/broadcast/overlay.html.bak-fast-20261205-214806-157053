@@ -1,0 +1,2090 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>J-LIGA · Broadcast Overlay</title>
+
+<style>
+:root {
+    --navy: #151b38;
+    --dark: #11172d;
+    --accent: #c9f12d;
+    --white: #fff;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: transparent !important;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+#scene {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: 0 0;
+    color: white;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* ============================================
+   SCOREBOARD
+   ============================================ */
+
+.scoreboard {
+    position: absolute;
+    left: 54px;
+    top: 54px;
+    display: flex;
+    height: 78px;
+    align-items: stretch;
+    filter: drop-shadow(0 5px 9px #0007);
+    font-weight: 900;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 112px;
+    background: var(--accent);
+    color: var(--navy);
+    font-size: 19px;
+    border-radius: 7px 0 0 7px;
+}
+
+.team {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 0 13px;
+    min-width: 122px;
+    max-width: 246px;
+    background: var(--navy);
+    font-size: 21px;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.team img {
+    width: 42px;
+    height: 42px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.score {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    color: var(--navy);
+    min-width: 142px;
+    padding: 0 15px;
+    font-size: 36px;
+    font-variant-numeric: tabular-nums;
+}
+
+.clock {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 17px;
+    min-width: 115px;
+    background: #26365a;
+    font-size: 23px;
+    border-radius: 0 7px 7px 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.phase {
+    position: absolute;
+    top: 78px;
+    left: 112px;
+    background: var(--accent);
+    color: var(--navy);
+    padding: 8px 15px;
+    border-radius: 0 0 6px 6px;
+    letter-spacing: .7px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+/* ============================================
+   GRAPHIC CONTAINER
+   ============================================ */
+
+.graphic {
+    position: absolute;
+    left: 64px;
+    bottom: 76px;
+    width: 800px;
+    max-height: 830px;
+    filter: drop-shadow(0 10px 22px #0008);
+    animation: slide .26s ease-out;
+}
+
+@keyframes slide {
+    from {
+        opacity: .25;
+        transform: translateY(22px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.g-head {
+    background: var(--accent);
+    color: var(--navy);
+    font-size: 21px;
+    font-weight: 900;
+    padding: 13px 24px;
+    letter-spacing: 1px;
+    border-radius: 8px 8px 0 0;
+}
+
+.g-body {
+    background: linear-gradient(
+        135deg,
+        #182447,
+        #11172d
+    );
+    color: #fff;
+    padding: 25px;
+    border-radius: 0 0 8px 8px;
+    font-size: 25px;
+    font-weight: 700;
+}
+
+.g-sub {
+    color: #c5d2e3;
+    font-size: 18px;
+    font-weight: 500;
+    margin-top: 10px;
+}
+
+.g-foot {
+    font-size: 15px;
+    font-weight: 600;
+    color: #b7c4dc;
+    margin-top: 17px;
+}
+
+/* ============================================
+   GOAL / CARDS / SUBSTITUTION
+   ============================================ */
+
+.g-event {
+    width: 690px;
+}
+
+.g-event .g-body {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    min-height: 153px;
+}
+
+.event-symbol {
+    flex: 0 0 95px;
+    text-align: center;
+    font-size: 68px;
+}
+
+.event-player {
+    font-size: 36px;
+    line-height: 1.16;
+    overflow-wrap: anywhere;
+}
+
+.event-team {
+    font-size: 23px;
+    color: var(--accent);
+    margin-top: 12px;
+}
+
+.event-minute {
+    margin-left: auto;
+    align-self: flex-start;
+    font-size: 36px;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+}
+
+.g-event.yellow .g-head {
+    background: #ffd54c;
+}
+
+.g-event.red .g-head {
+    background: #ff4c5b;
+    color: #fff;
+}
+
+/* ============================================
+   LOWER THIRD
+   ============================================ */
+
+.g-lower {
+    width: 860px;
+}
+
+.g-lower .g-head {
+    font-size: 29px;
+}
+
+.g-lower .g-body {
+    font-size: 23px;
+    min-height: 75px;
+}
+
+/* ============================================
+   STANDINGS
+   ============================================ */
+
+.g-table {
+    width: 920px;
+}
+
+.g-table .g-body {
+    padding: 16px 20px;
+}
+
+.g-table table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 19px;
+    font-weight: 600;
+}
+
+.g-table th {
+    color: var(--accent);
+    font-size: 15px;
+    text-align: right;
+    padding: 9px 8px;
+    border-bottom: 1px solid #ffffff40;
+}
+
+.g-table td {
+    text-align: right;
+    padding: 9px 8px;
+    border-bottom: 1px solid #ffffff22;
+}
+
+.g-table th:nth-child(2),
+.g-table td:nth-child(2) {
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.g-table th:first-child,
+.g-table td:first-child {
+    width: 42px;
+    text-align: center;
+}
+
+.g-table tbody tr.focus {
+    background: #c9f12d25;
+}
+
+/* ============================================
+   TEAM ROSTER
+   ============================================ */
+
+.g-list {
+    width: 850px;
+}
+
+.g-list .g-body {
+    padding: 17px 25px;
+}
+
+.list-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 25px;
+}
+
+.list-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #ffffff24;
+    font-size: 18px;
+    line-height: 1.15;
+    min-width: 0;
+}
+
+.list-num {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    min-width: 32px;
+}
+
+.list-row span:last-child {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* ============================================
+   MATCH INFORMATION
+   ============================================ */
+
+.g-info .g-body {
+    font-size: 28px;
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 30px;
+    padding: 11px 0;
+    border-bottom: 1px solid #ffffff25;
+    font-size: 22px;
+}
+
+.info-label {
+    color: #b6c4d9;
+    font-size: 18px;
+}
+
+/* ============================================
+   COMPARISON
+   ============================================ */
+
+.g-compare .g-body {
+    font-size: 23px;
+}
+
+.compare-row {
+    display: grid;
+    grid-template-columns: 1fr 180px 1fr;
+    align-items: center;
+    padding: 13px 0;
+    border-bottom: 1px solid #ffffff25;
+    text-align: center;
+}
+
+.compare-row strong {
+    font-size: 30px;
+    color: var(--accent);
+}
+
+.compare-row span {
+    font-size: 17px;
+    color: #cbd3df;
+}
+
+/* ============================================
+   VAR / PENALTIES
+   ============================================ */
+
+.g-var {
+    width: 650px;
+}
+
+.g-var .g-body {
+    text-align: center;
+    font-size: 48px;
+    padding: 35px;
+}
+
+.g-pen {
+    width: 760px;
+}
+
+.pen-score {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 35px;
+    font-size: 56px;
+}
+
+.pen-score span {
+    font-size: 25px;
+    max-width: 210px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.g-empty {
+    font-size: 21px;
+    color: #d7dcea;
+    font-weight: 500;
+}
+
+#connection {
+    position: absolute;
+    right: 20px;
+    bottom: 14px;
+    color: #fff9;
+    font-size: 13px;
+    display: none;
+}
+
+body.debug #connection {
+    display: block;
+}
+
+/* J-LIGA ALMATY WEATHER V2 */
+
+.weather-almaty {
+    position: absolute;
+    top: 54px;
+    right: 54px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-width: 280px;
+    padding: 14px 20px;
+    border-radius: 13px;
+    background: linear-gradient(
+        125deg,
+        rgba(17, 24, 47, .97),
+        rgba(34, 52, 91, .97)
+    );
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .35);
+    border: 1px solid rgba(255, 255, 255, .12);
+    color: #fff;
+    z-index: 5;
+}
+
+.weather-almaty .weather-icon {
+    font-size: 39px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.weather-almaty .weather-info {
+    min-width: 0;
+}
+
+.weather-almaty .weather-city {
+    font-size: 14px;
+    font-weight: 900;
+    color: #c9f12d;
+    letter-spacing: 1px;
+}
+
+.weather-almaty .weather-description {
+    font-size: 13px;
+    color: #d7e0f0;
+    margin-top: 5px;
+    font-weight: 500;
+}
+
+.weather-almaty .weather-temperature {
+    font-size: 34px;
+    font-weight: 900;
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.g-event.goal {
+    width: 830px;
+    animation: jliga-goal-appear .65s
+        cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.g-event.goal .g-head {
+    background: #c9f12d;
+    color: #151b38;
+    font-size: 48px;
+    letter-spacing: 3px;
+    padding: 20px 30px;
+}
+
+.g-event.goal .g-body {
+    min-height: 185px;
+    background: linear-gradient(
+        125deg,
+        #12182d,
+        #253a60
+    );
+}
+
+.g-event.goal .event-symbol {
+    font-size: 82px;
+    animation: jliga-ball-appear .75s .18s both;
+}
+
+.g-event.goal .event-player {
+    font-size: 42px;
+}
+
+.g-event.goal .event-team {
+    font-size: 25px;
+}
+
+@keyframes jliga-goal-appear {
+    from {
+        opacity: 0;
+        transform: translateX(-100px) scale(.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
+
+@keyframes jliga-ball-appear {
+    from {
+        opacity: 0;
+        transform: scale(.3) rotate(-60deg);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) rotate(0);
+    }
+}
+
+@keyframes jliga-score-change {
+    0% {
+        transform: scale(1);
+    }
+
+    45% {
+        transform: scale(1.25);
+        color: #c9f12d;
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+.score.jliga-changed {
+    animation: jliga-score-change .7s ease-out;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="scene">
+
+    <div
+        id="weatherAlmaty"
+        class="weather-almaty"
+        aria-label="Погода в Алматы"
+    >
+        <div
+            id="weatherIcon"
+            class="weather-icon"
+        >☁</div>
+
+        <div class="weather-info">
+            <div class="weather-city">
+                АЛМАТЫ
+            </div>
+
+            <div
+                id="weatherDescription"
+                class="weather-description"
+            >
+                Загрузка погоды...
+            </div>
+        </div>
+
+        <div
+            id="weatherTemperature"
+            class="weather-temperature"
+        >
+            —°
+        </div>
+    </div>
+
+
+    <!-- SCOREBOARD -->
+
+    <div id="scoreboard" class="scoreboard hidden">
+
+        <div class="brand">
+            J-LIGA
+        </div>
+
+        <div class="team">
+            <img id="homeLogo" alt="">
+            <span id="home">HOME</span>
+        </div>
+
+        <div class="score">
+            <span id="homeScore">0</span>
+            &nbsp;:&nbsp;
+            <span id="awayScore">0</span>
+        </div>
+
+        <div class="team">
+            <img id="awayLogo" alt="">
+            <span id="away">AWAY</span>
+        </div>
+
+        <div id="clock" class="clock">
+            00:00
+        </div>
+
+        <div id="phase" class="phase"></div>
+
+    </div>
+
+    <!-- ACTIVE GRAPHIC -->
+
+    <div
+        id="graphic"
+        class="graphic hidden"
+        aria-live="polite"
+    ></div>
+
+    <div id="connection">
+        Подключение...
+    </div>
+
+</div>
+
+<script>
+"use strict";
+
+const SESSION_ID = Number({{ session_id | tojson }});
+
+const BASE =
+    `/api/v1/broadcast/sessions/${SESSION_ID}`;
+
+const PARAMS = new URLSearchParams(
+    location.search
+);
+
+const LAYER = PARAMS.get("layer") || "all";
+
+const WITH_WS =
+    PARAMS.get("realtime") !== "0";
+
+const $ = id => document.getElementById(id);
+
+
+const PHASES = {
+    PRE_MATCH: "ДО МАТЧА",
+    FIRST_HALF: "ПЕРВЫЙ ТАЙМ",
+    HALF_TIME: "ПЕРЕРЫВ",
+    SECOND_HALF: "ВТОРОЙ ТАЙМ",
+    EXTRA_TIME_FIRST: "ДОП. ВРЕМЯ",
+    EXTRA_TIME_BREAK: "ПЕРЕРЫВ",
+    EXTRA_TIME_SECOND: "ДОП. ВРЕМЯ",
+    PENALTIES: "ПЕНАЛЬТИ",
+    FINISHED: "МАТЧ ЗАВЕРШЁН"
+};
+
+
+const EVENT_LABELS = {
+    goal: "ГОЛ",
+    penalty_goal: "ГОЛ С ПЕНАЛЬТИ",
+    own_goal: "АВТОГОЛ",
+    yellow_card: "ЖЁЛТАЯ КАРТОЧКА",
+    red_card: "КРАСНАЯ КАРТОЧКА",
+    assist: "ГОЛЕВАЯ ПЕРЕДАЧА",
+    substitution_in: "ВЫХОД НА ПОЛЕ",
+    substitution_out: "УХОД С ПОЛЯ"
+};
+
+
+let state = null;
+let snapshot = null;
+let receivedAt = 0;
+let socket = null;
+let retries = 0;
+let stopped = false;
+let loading = false;
+let lastGraphicKey = "";
+
+
+
+/* J-LIGA ALMATY WEATHER V2 */
+
+const ALMATY_WEATHER_URL =
+    "https://api.open-meteo.com/v1/forecast" +
+    "?latitude=43.238949" +
+    "&longitude=76.889709" +
+    "&current=temperature_2m,weather_code," +
+    "wind_speed_10m,relative_humidity_2m" +
+    "&timezone=Asia%2FAlmaty";
+
+const ALMATY_WEATHER_CODES = {
+    0: ["Ясно", "☀️"],
+    1: ["Преимущественно ясно", "🌤️"],
+    2: ["Переменная облачность", "⛅"],
+    3: ["Облачно", "☁️"],
+    45: ["Туман", "🌫️"],
+    48: ["Изморозь", "🌫️"],
+    51: ["Слабая морось", "🌦️"],
+    53: ["Морось", "🌦️"],
+    55: ["Сильная морось", "🌧️"],
+    56: ["Ледяная морось", "🌧️"],
+    57: ["Ледяная морось", "🌧️"],
+    61: ["Слабый дождь", "🌦️"],
+    63: ["Дождь", "🌧️"],
+    65: ["Сильный дождь", "🌧️"],
+    66: ["Ледяной дождь", "🌧️"],
+    67: ["Ледяной дождь", "🌧️"],
+    71: ["Слабый снег", "🌨️"],
+    73: ["Снег", "❄️"],
+    75: ["Сильный снег", "❄️"],
+    77: ["Снежные зёрна", "❄️"],
+    80: ["Ливень", "🌦️"],
+    81: ["Ливень", "🌧️"],
+    82: ["Сильный ливень", "🌧️"],
+    85: ["Снегопад", "🌨️"],
+    86: ["Сильный снегопад", "❄️"],
+    95: ["Гроза", "⛈️"],
+    96: ["Гроза с градом", "⛈️"],
+    99: ["Сильная гроза", "⛈️"]
+};
+
+let almatyWeatherLoading = false;
+let almatyWeatherAvailable = false;
+
+async function refreshAlmatyWeather() {
+    if (almatyWeatherLoading) {
+        return;
+    }
+
+    almatyWeatherLoading = true;
+
+    const controller = new AbortController();
+    const timeout = setTimeout(
+        () => controller.abort(),
+        10000
+    );
+
+    try {
+        const response = await fetch(
+            ALMATY_WEATHER_URL,
+            {
+                cache: "no-store",
+                signal: controller.signal
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(
+                `HTTP ${response.status}`
+            );
+        }
+
+        const data = await response.json();
+        const current = data.current;
+
+        if (
+            !current ||
+            current.temperature_2m == null
+        ) {
+            throw new Error(
+                "Нет данных о температуре"
+            );
+        }
+
+        const temperature = Number(
+            current.temperature_2m
+        );
+
+        if (!Number.isFinite(temperature)) {
+            throw new Error(
+                "Некорректная температура"
+            );
+        }
+
+        const weatherCode = Number(
+            current.weather_code
+        );
+
+        const condition =
+            ALMATY_WEATHER_CODES[weatherCode] ||
+            ["Погода", "☁️"];
+
+        const roundedTemp = Math.round(
+            temperature
+        );
+
+        const wind = Number(
+            current.wind_speed_10m
+        );
+
+        const tempText =
+            `${roundedTemp > 0 ? "+" : ""}` +
+            `${roundedTemp}°`;
+
+        const description =
+            condition[0] +
+            (
+                Number.isFinite(wind)
+                    ? ` · ${Math.round(wind)} км/ч`
+                    : ""
+            );
+
+        document.getElementById(
+            "weatherIcon"
+        ).textContent = condition[1];
+
+        document.getElementById(
+            "weatherTemperature"
+        ).textContent = tempText;
+
+        document.getElementById(
+            "weatherDescription"
+        ).textContent = description;
+
+        almatyWeatherAvailable = true;
+
+    } catch (error) {
+        console.warn(
+            "Ошибка загрузки погоды Алматы:",
+            error
+        );
+
+        if (!almatyWeatherAvailable) {
+            document.getElementById(
+                "weatherDescription"
+            ).textContent =
+                "Погода временно недоступна";
+        }
+
+    } finally {
+        clearTimeout(timeout);
+        almatyWeatherLoading = false;
+    }
+}
+
+refreshAlmatyWeather();
+
+setInterval(
+    refreshAlmatyWeather,
+    10 * 60 * 1000
+);
+
+/* ============================================
+   RESIZE
+   ============================================ */
+
+function fit() {
+    const scale = Math.min(
+        innerWidth / 1920,
+        innerHeight / 1080
+    );
+
+    $("scene").style.transform =
+        `scale(${scale})`;
+}
+
+addEventListener("resize", fit);
+fit();
+
+if (PARAMS.has("debug")) {
+    document.body.classList.add("debug");
+}
+
+
+function status(message) {
+    $("connection").textContent = message;
+}
+
+
+/* ============================================
+   HELPERS
+   ============================================ */
+
+function safeImage(img, url) {
+    try {
+        if (!url) {
+            throw new Error();
+        }
+
+        const u = new URL(url, location.href);
+
+        if (
+            !["https:", "http:"].includes(
+                u.protocol
+            )
+        ) {
+            throw new Error();
+        }
+
+        img.src = u.href;
+        img.style.display = "";
+
+    } catch {
+        img.removeAttribute("src");
+        img.style.display = "none";
+    }
+}
+
+
+function formatClock(ms) {
+    const n = Math.floor(
+        Math.max(0, ms) / 1000
+    );
+
+    return (
+        String(Math.floor(n / 60)).padStart(2, "0") +
+        ":" +
+        String(n % 60).padStart(2, "0")
+    );
+}
+
+
+function currentMs() {
+    if (!state) return 0;
+
+    return Math.min(
+        180 * 60 * 1000,
+        Number(
+            state.current_elapsed_ms ??
+            state.elapsed_ms ??
+            0
+        ) +
+        (
+            state.clock_running
+                ? Math.max(
+                    0,
+                    performance.now() - receivedAt
+                )
+                : 0
+        )
+    );
+}
+
+
+function tick() {
+    if (state) {
+        $("clock").textContent = formatClock(
+            currentMs()
+        );
+    }
+}
+
+
+function node(tag, cls, text) {
+    const element = document.createElement(tag);
+
+    if (cls) {
+        element.className = cls;
+    }
+
+    if (text !== undefined) {
+        element.textContent = String(text);
+    }
+
+    return element;
+}
+
+
+function add(parent, tag, cls, text) {
+    const element = node(
+        tag,
+        cls,
+        text
+    );
+
+    parent.append(element);
+
+    return element;
+}
+
+
+function panel(kind, heading) {
+    const outer = $("graphic");
+
+    outer.className = `graphic ${kind}`;
+
+    outer.replaceChildren();
+
+    add(
+        outer,
+        "div",
+        "g-head",
+        heading
+    );
+
+    return add(
+        outer,
+        "div",
+        "g-body"
+    );
+}
+
+
+function empty(body, text) {
+    add(body, "div", "g-empty", text);
+}
+
+
+function number(value) {
+    return Number.isFinite(Number(value))
+        ? String(value)
+        : "0";
+}
+
+
+function team(side) {
+    return snapshot?.teams?.[side] || {
+        name: side.toUpperCase(),
+        short_name: side.toUpperCase(),
+        players: []
+    };
+}
+
+
+function line(body, label, value) {
+    const row = add(
+        body,
+        "div",
+        "info-row"
+    );
+
+    add(
+        row,
+        "span",
+        "info-label",
+        label
+    );
+
+    add(
+        row,
+        "strong",
+        "",
+        value || "—"
+    );
+}
+
+
+function dateText(raw) {
+    if (!raw) return "Не указана";
+
+    const date = new Date(raw);
+
+    if (Number.isNaN(date.getTime())) {
+        return String(raw);
+    }
+
+    return new Intl.DateTimeFormat(
+        "ru-RU",
+        {
+            day: "numeric",
+            month: "long",
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZone: "Asia/Almaty"
+        }
+    ).format(date);
+}
+
+
+/* ============================================
+   SCOREBOARD
+   ============================================ */
+
+function displayScoreboard() {
+    if (!state) return;
+
+    $("scoreboard").classList.toggle(
+        "hidden",
+        state.scoreboard_visible === false ||
+        LAYER === "graphic" ||
+        (
+            PARAMS.get("onair") === "1" &&
+            !state.is_active
+        )
+    );
+
+    $("home").textContent =
+        state.home_team_short_name ||
+        team("home").short_name ||
+        "HOME";
+
+    $("away").textContent =
+        state.away_team_short_name ||
+        team("away").short_name ||
+        "AWAY";
+
+    $("homeScore").textContent =
+        number(state.home_score);
+
+    $("awayScore").textContent =
+        number(state.away_score);
+
+    safeImage(
+        $("homeLogo"),
+        state.home_team_logo_url ||
+        team("home").logo_url
+    );
+
+    safeImage(
+        $("awayLogo"),
+        state.away_team_logo_url ||
+        team("away").logo_url
+    );
+
+    const added = Number(
+        state.added_time_minutes
+    ) || 0;
+
+    const phaseElement = $("phase");
+
+    if (phaseElement) {
+        phaseElement.textContent =
+            (
+                PHASES[state.phase] ||
+                state.phase ||
+                "ДО МАТЧА"
+            ) +
+            (
+                added > 0
+                    ? ` · +${added}′`
+                    : ""
+            );
+    }
+
+    tick();
+}
+
+
+/* ============================================
+   GOAL / CARD / SUBSTITUTION
+   ============================================ */
+
+function eventGraphic(type, payload) {
+    const labels = {
+        GOAL: "ГОЛ",
+        YELLOW_CARD: "ЖЁЛТАЯ КАРТОЧКА",
+        RED_CARD: "КРАСНАЯ КАРТОЧКА",
+        SUBSTITUTION: "ЗАМЕНА"
+    };
+
+    const cls =
+        type === "GOAL"
+            ? "goal"
+            : type === "YELLOW_CARD"
+                ? "yellow"
+                : type === "RED_CARD"
+                    ? "red"
+                    : "";
+
+    const body = panel(
+        `g-event ${cls}`,
+        payload.text || labels[type]
+    );
+
+    add(
+        body,
+        "span",
+        "event-symbol",
+        {
+            GOAL: "⚽",
+            YELLOW_CARD: "🟨",
+            RED_CARD: "🟥",
+            SUBSTITUTION: "⇄"
+        }[type]
+    );
+
+    const info = add(
+        body,
+        "div"
+    );
+
+    add(
+        info,
+        "div",
+        "event-player",
+        payload.player_name ||
+        payload.player_in ||
+        "СОБЫТИЕ МАТЧА"
+    );
+
+    if (payload.player_out) {
+        add(
+            info,
+            "div",
+            "g-sub",
+            `Вместо: ${payload.player_out}`
+        );
+    }
+
+    if (payload.team_name) {
+        add(
+            info,
+            "div",
+            "event-team",
+            payload.team_name
+        );
+    }
+
+    if (
+        payload.minute !== undefined &&
+        payload.minute !== null
+    ) {
+        add(
+            body,
+            "div",
+            "event-minute",
+            `${payload.minute}′`
+        );
+    }
+}
+
+
+/* ============================================
+   LOWER THIRD
+   ============================================ */
+
+function lowerThird(payload) {
+    const body = panel(
+        "g-lower",
+        payload.title || "ТИТР"
+    );
+
+    add(
+        body,
+        "div",
+        "",
+        payload.subtitle || ""
+    );
+}
+
+
+/* ============================================
+   ROSTER / BENCH
+   ============================================ */
+
+function showRoster(payload, kind) {
+    const side =
+        payload.side === "away"
+            ? "away"
+            : "home";
+
+    const currentTeam = team(side);
+
+    const rows =
+        Array.isArray(payload.lines) &&
+        payload.lines.length
+            ? payload.lines
+            : currentTeam.players.map(
+                player =>
+                    `№ ${player.number ?? "—"}  ${player.name}`
+            );
+
+    const title =
+        kind === "BENCH"
+            ? "ЗАЯВКА КОМАНДЫ"
+            : "ЗАЯВКА НА ТУРНИР";
+
+    const body = panel(
+        "g-list",
+        `${title} · ${payload.team_name || currentTeam.name}`
+    );
+
+    if (!rows.length) {
+        empty(
+            body,
+            "Нет игроков в активной заявке"
+        );
+        return;
+    }
+
+    const grid = add(
+        body,
+        "div",
+        "list-grid"
+    );
+
+    const page = Math.max(
+        0,
+        Math.floor(
+            Number(payload.page) || 0
+        )
+    );
+
+    rows
+        .slice(
+            page * 22,
+            (page + 1) * 22
+        )
+        .forEach(row => {
+            const item = add(
+                grid,
+                "div",
+                "list-row"
+            );
+
+            if (typeof row === "string") {
+                add(
+                    item,
+                    "span",
+                    "",
+                    row
+                );
+
+            } else {
+                add(
+                    item,
+                    "span",
+                    "list-num",
+                    row.number ?? "—"
+                );
+
+                add(
+                    item,
+                    "span",
+                    "",
+                    row.name || "Игрок"
+                );
+            }
+        });
+
+    add(
+        body,
+        "div",
+        "g-foot",
+        `Заявлено игроков: ${rows.length}` +
+        (
+            rows.length > 22
+                ? ` · страница ${page + 1}/${Math.ceil(rows.length / 22)}`
+                : ""
+        )
+    );
+}
+
+
+/* ============================================
+   STANDINGS
+   ============================================ */
+
+function standingsGraphic() {
+    const body = panel(
+        "g-table",
+        "ТУРНИРНАЯ ТАБЛИЦА · " +
+        (
+            snapshot?.match?.tournament_short_name ||
+            snapshot?.match?.tournament ||
+            "J-LIGA"
+        )
+    );
+
+    const rows = snapshot?.standings || [];
+
+    if (!rows.length) {
+        empty(
+            body,
+            "Турнирная таблица ещё не рассчитана"
+        );
+        return;
+    }
+
+    const table = add(body, "table");
+
+    const head = add(
+        table,
+        "thead"
+    );
+
+    const tr = add(
+        head,
+        "tr"
+    );
+
+    [
+        "#",
+        "Команда",
+        "И",
+        "В",
+        "Н",
+        "П",
+        "М",
+        "О"
+    ].forEach(value => {
+        add(tr, "th", "", value);
+    });
+
+    const tbody = add(
+        table,
+        "tbody"
+    );
+
+    rows.slice(0, 12).forEach((row, index) => {
+        const focused =
+            row.team_id === team("home").id ||
+            row.team_id === team("away").id;
+
+        const tr = add(
+            tbody,
+            "tr",
+            focused ? "focus" : ""
+        );
+
+        [
+            index + 1,
+            row.name,
+            row.played,
+            row.wins,
+            row.draws,
+            row.losses,
+            `${row.goals_for}:${row.goals_against}`,
+            row.points
+        ].forEach(value => {
+            add(tr, "td", "", value);
+        });
+    });
+}
+
+
+/* ============================================
+   COMPARISON
+   ============================================ */
+
+function comparisonGraphic() {
+    const body = panel(
+        "g-compare",
+        "СРАВНЕНИЕ · " +
+        `${team("home").short_name} / ${team("away").short_name}`
+    );
+
+    const events =
+        snapshot?.events || [];
+
+    const count = (side, types) =>
+        events.filter(event =>
+            event.team_id === team(side).id &&
+            types.includes(event.event_type)
+        ).length;
+
+    const rows = [
+        [
+            state?.home_score,
+            "СЧЁТ",
+            state?.away_score
+        ],
+        [
+            count("home", ["yellow_card"]),
+            "ЖЁЛТЫЕ",
+            count("away", ["yellow_card"])
+        ],
+        [
+            count("home", ["red_card"]),
+            "КРАСНЫЕ",
+            count("away", ["red_card"])
+        ],
+        [
+            count("home", ["penalty_goal"]),
+            "ПЕНАЛЬТИ (ГОЛ)",
+            count("away", ["penalty_goal"])
+        ]
+    ];
+
+    for (const [home, title, away] of rows) {
+        const row = add(
+            body,
+            "div",
+            "compare-row"
+        );
+
+        add(
+            row,
+            "strong",
+            "",
+            home ?? 0
+        );
+
+        add(
+            row,
+            "span",
+            "",
+            title
+        );
+
+        add(
+            row,
+            "strong",
+            "",
+            away ?? 0
+        );
+    }
+
+    add(
+        body,
+        "div",
+        "g-foot",
+        "Карточки и пенальти — по зарегистрированным событиям матча"
+    );
+}
+
+
+/* ============================================
+   MATCH INFORMATION / EVENTS
+   ============================================ */
+
+function matchInfo(payload) {
+    const body = panel(
+        "g-info",
+        payload.heading ||
+        "ИНФОРМАЦИЯ О МАТЧЕ"
+    );
+
+    if (
+        Array.isArray(payload.lines) &&
+        payload.lines.length
+    ) {
+        payload.lines
+            .slice(0, 14)
+            .forEach(value => {
+                add(
+                    body,
+                    "div",
+                    "list-row",
+                    value
+                );
+            });
+
+        return;
+    }
+
+    const match = snapshot?.match || {};
+
+    line(
+        body,
+        "Матч",
+        `${team("home").name} — ${team("away").name}`
+    );
+
+    line(
+        body,
+        "Турнир",
+        match.tournament || "J-LIGA"
+    );
+
+    line(
+        body,
+        "Дата",
+        dateText(match.date)
+    );
+
+    if (match.stadium) {
+        line(
+            body,
+            "Стадион",
+            match.stadium
+        );
+    }
+
+    if (
+        match.round !== null &&
+        match.round !== undefined
+    ) {
+        line(
+            body,
+            "Тур",
+            match.round
+        );
+    }
+
+    if (match.group) {
+        line(
+            body,
+            "Группа",
+            match.group
+        );
+    }
+}
+
+
+/* ============================================
+   PENALTY SHOOTOUT
+   ============================================ */
+
+function penaltiesGraphic() {
+    const body = panel(
+        "g-pen",
+        "СЕРИЯ ПЕНАЛЬТИ"
+    );
+
+    const match = snapshot?.match || {};
+
+    if (
+        match.home_penalty === null ||
+        match.home_penalty === undefined ||
+        match.away_penalty === null ||
+        match.away_penalty === undefined
+    ) {
+        empty(
+            body,
+            "Счёт серии пенальти пока не внесён в матч"
+        );
+
+        return;
+    }
+
+    const score = add(
+        body,
+        "div",
+        "pen-score"
+    );
+
+    add(
+        score,
+        "span",
+        "",
+        team("home").short_name
+    );
+
+    add(
+        score,
+        "strong",
+        "",
+        `${match.home_penalty} : ${match.away_penalty}`
+    );
+
+    add(
+        score,
+        "span",
+        "",
+        team("away").short_name
+    );
+}
+
+
+/* ============================================
+   COACH
+   ============================================ */
+
+function coachGraphic(payload) {
+    const currentTeam = team(
+        payload.side === "away"
+            ? "away"
+            : "home"
+    );
+
+    const body = panel(
+        "g-lower",
+        `ТРЕНЕР · ${currentTeam.name}`
+    );
+
+    add(
+        body,
+        "div",
+        "",
+        payload.coach_name ||
+        currentTeam.coach_name ||
+        "Тренер не указан"
+    );
+}
+
+
+/* ============================================
+   VAR / GENERIC GRAPHICS
+   ============================================ */
+
+function genericGraphic(type, payload) {
+    const labels = {
+        VAR: "VAR",
+        PENALTIES: "ПЕНАЛЬТИ",
+        SUBSTITUTION: "ЗАМЕНА",
+        COACH: "ТРЕНЕР",
+        MATCH_INFO: "МАТЧ"
+    };
+
+    const body = panel(
+        type === "VAR"
+            ? "g-var"
+            : "g-info",
+        labels[type] || type
+    );
+
+    const lines =
+        Array.isArray(payload.lines)
+            ? payload.lines
+            : [];
+
+    if (lines.length) {
+        lines.slice(0, 15).forEach(value => {
+            add(
+                body,
+                "div",
+                "list-row",
+                value
+            );
+        });
+
+    } else {
+        add(
+            body,
+            "div",
+            "",
+            payload.text ||
+            "Нет данных для этой графики"
+        );
+    }
+}
+
+
+/* ============================================
+   SELECT ACTIVE GRAPHIC
+   ============================================ */
+
+function renderGraphic() {
+    const outer = $("graphic");
+
+    if (
+        !state ||
+        LAYER === "scoreboard" ||
+        state.active_graphic === "NONE" ||
+        !state.active_graphic ||
+        (
+            PARAMS.get("onair") === "1" &&
+            !state.is_active
+        )
+    ) {
+        outer.className = "graphic hidden";
+        lastGraphicKey = "";
+
+        return;
+    }
+
+    const type = String(
+        state.active_graphic
+    );
+
+    const payload =
+        state.graphic_payload || {};
+
+    // Изменение данных БД тоже вызывает
+    // обновление активного шаблона.
+    const dataKey =
+        type === "STANDINGS"
+            ? snapshot?.standings
+            : ["LINEUP", "BENCH", "COACH"].includes(type)
+                ? snapshot?.teams
+                : type === "COMPARISON"
+                    ? snapshot?.events
+                    : type === "PENALTIES"
+                        ? snapshot?.match
+                        : null;
+
+    const key =
+        `${state.revision}:${type}:` +
+        `${JSON.stringify(payload)}:` +
+        JSON.stringify(dataKey);
+
+    if (key === lastGraphicKey) {
+        return;
+    }
+
+    lastGraphicKey = key;
+
+    if (
+        [
+            "GOAL",
+            "YELLOW_CARD",
+            "RED_CARD",
+            "SUBSTITUTION"
+        ].includes(type)
+    ) {
+        eventGraphic(
+            type,
+            payload
+        );
+
+    } else if (type === "LOWER_THIRD") {
+        lowerThird(payload);
+
+    } else if (
+        type === "LINEUP" ||
+        type === "BENCH"
+    ) {
+        showRoster(
+            payload,
+            type
+        );
+
+    } else if (type === "STANDINGS") {
+        standingsGraphic();
+
+    } else if (type === "COMPARISON") {
+        comparisonGraphic();
+
+    } else if (type === "MATCH_INFO") {
+        matchInfo(payload);
+
+    } else if (type === "PENALTIES") {
+        penaltiesGraphic();
+
+    } else if (type === "COACH") {
+        coachGraphic(payload);
+
+    } else {
+        genericGraphic(
+            type,
+            payload
+        );
+    }
+
+    outer.classList.remove("hidden");
+}
+
+
+/* ============================================
+   STATE SYNC
+   ============================================ */
+
+function applyState(next) {
+    if (
+        !next ||
+        typeof next !== "object"
+    ) {
+        return;
+    }
+
+    if (
+        state &&
+        Number(next.revision) <
+        Number(state.revision)
+    ) {
+        return;
+    }
+
+    const scoreChanged =
+        state &&
+        state.match_id === next.match_id &&
+        (
+            Number(state.home_score) !==
+            Number(next.home_score) ||
+            Number(state.away_score) !==
+            Number(next.away_score)
+        );
+
+    state = next;
+    receivedAt = performance.now();
+
+    if (scoreChanged) {
+        const scoreBox =
+            document.querySelector(".score");
+
+        scoreBox.classList.remove(
+            "jliga-changed"
+        );
+
+        void scoreBox.offsetWidth;
+
+        scoreBox.classList.add(
+            "jliga-changed"
+        );
+    }
+
+    displayScoreboard();
+    renderGraphic();
+}
+
+
+/* ============================================
+   HTTP DATA SYNC
+   ============================================ */
+
+async function loadSnapshot() {
+    if (loading || stopped) {
+        return;
+    }
+
+    loading = true;
+
+    try {
+        const response = await fetch(
+            `${BASE}/presentation`,
+            {
+                cache: "no-store"
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(
+                `HTTP ${response.status}`
+            );
+        }
+
+        const next = await response.json();
+
+        snapshot = next;
+
+        applyState(next.state);
+
+        displayScoreboard();
+        renderGraphic();
+
+        status("Синхронизировано");
+
+    } catch (error) {
+        status(
+            `Ожидание данных: ${error.message}`
+        );
+
+    } finally {
+        loading = false;
+    }
+}
+
+
+/* ============================================
+   WEBSOCKET
+   ============================================ */
+
+function connect() {
+    if (
+        !WITH_WS ||
+        stopped ||
+        socket
+    ) {
+        return;
+    }
+
+    const protocol =
+        location.protocol === "https:"
+            ? "wss:"
+            : "ws:";
+
+    const websocket = new WebSocket(
+        `${protocol}//${location.host}${BASE}/ws`
+    );
+
+    socket = websocket;
+
+    websocket.onopen = () => {
+        retries = 0;
+
+        status(
+            "WebSocket подключён"
+        );
+    };
+
+    websocket.onmessage = event => {
+        try {
+            const message = JSON.parse(
+                event.data
+            );
+
+            const next =
+                message.data ||
+                message.state ||
+                message;
+
+            applyState(next);
+
+            // Помимо состояния загружаем
+            // связанные данные из PostgreSQL.
+            loadSnapshot();
+
+        } catch {
+            // Неподдерживаемый WS-пакет.
+        }
+    };
+
+    websocket.onclose = event => {
+        if (socket === websocket) {
+            socket = null;
+        }
+
+        if (
+            stopped ||
+            event.code === 1008
+        ) {
+            return;
+        }
+
+        retries++;
+
+        if (retries > 4) {
+            return;
+        }
+
+        setTimeout(
+            connect,
+            Math.min(
+                15000,
+                2000 * retries
+            )
+        );
+    };
+
+    websocket.onerror = () => {
+        status(
+            "HTTP-резерв активен"
+        );
+    };
+}
+
+
+/* ============================================
+   START
+   ============================================ */
+
+if (
+    Number.isInteger(SESSION_ID) &&
+    SESSION_ID > 0
+) {
+    loadSnapshot();
+    connect();
+
+    // Даже если WebSocket недоступен,
+    // OBS/vMix продолжит синхронизацию.
+    setInterval(
+        loadSnapshot,
+        3000
+    );
+
+    setInterval(
+        tick,
+        100
+    );
+
+} else {
+    status(
+        "Некорректный ID трансляции"
+    );
+}
+
+
+addEventListener("pagehide", () => {
+    stopped = true;
+
+    if (socket) {
+        socket.close();
+        socket = null;
+    }
+});
+</script>
+
+{% include "broadcast/_theme_overlay.html" %}
+
+<!-- J-LIGA STARTING LINEUPS START -->
+<script src="/static/js/jliga-starting-lineups.js"></script>
+<!-- J-LIGA STARTING LINEUPS END -->
+
+<!-- J-LIGA FAST CONTROLS START -->
+<script src="/static/js/jliga-broadcast-fast-controls.js?v=1"></script>
+<!-- J-LIGA FAST CONTROLS END -->
+</body>
+</html>
