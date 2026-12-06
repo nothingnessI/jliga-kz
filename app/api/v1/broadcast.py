@@ -81,6 +81,22 @@ class BroadcastDisplayUpdate(BaseModel):
     home_name: str = Field(default="", max_length=60)
     away_name: str = Field(default="", max_length=60)
     show_logos: bool = True
+    # JLIGA_CLOCK_AND_CENTER_V1
+    half_minutes: int = Field(
+        default=45, ge=1, le=90
+    )
+    break_minutes: int = Field(
+        default=15, ge=1, le=60
+    )
+    extra_minutes: int = Field(
+        default=15, ge=1, le=45
+    )
+    extra_break_minutes: int = Field(
+        default=5, ge=1, le=30
+    )
+    # JLIGA_KIT_COLORS_2026
+    home_kit_color: str = Field(default="#2563eb", pattern=r"^#[0-9a-fA-F]{6}$")
+    away_kit_color: str = Field(default="#ef4444", pattern=r"^#[0-9a-fA-F]{6}$")
 
 
 def create_broadcast_router(
@@ -144,7 +160,23 @@ def create_broadcast_router(
         display = display_settings.get(session.id, {})
         result["display_home_name"] = display.get("home_name", "")
         result["display_away_name"] = display.get("away_name", "")
-        result["display_show_logos"] = display.get("show_logos", True)
+        result["display_show_logos"] = display.get(
+            "show_logos", True
+        )
+        result["display_half_minutes"] = display.get(
+            "half_minutes", 45
+        )
+        result["display_break_minutes"] = display.get(
+            "break_minutes", 15
+        )
+        result["display_extra_minutes"] = display.get(
+            "extra_minutes", 15
+        )
+        result["display_extra_break_minutes"] = display.get(
+            "extra_break_minutes", 5
+        )
+        result["display_home_kit_color"] = display.get("home_kit_color", "#2563eb")
+        result["display_away_kit_color"] = display.get("away_kit_color", "#ef4444")
 
         return result
 
@@ -430,6 +462,12 @@ def create_broadcast_router(
             "home_name": data.home_name.strip(),
             "away_name": data.away_name.strip(),
             "show_logos": data.show_logos,
+            "half_minutes": data.half_minutes,
+            "break_minutes": data.break_minutes,
+            "extra_minutes": data.extra_minutes,
+            "extra_break_minutes": data.extra_break_minutes,
+            "home_kit_color": data.home_kit_color,
+            "away_kit_color": data.away_kit_color,
         }
 
         result = await full_state(db, session)

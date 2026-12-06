@@ -1362,7 +1362,89 @@ body {
                     Показывать логотипы команд
                 </label>
 
-                <button
+                
+<!-- JLIGA_KIT_COLORS_2026 -->
+<div class="kit-controls" style="
+    padding:16px;
+    margin:13px 0;
+    border-radius:14px;
+    background:#202c42;
+    border:1px solid #52627b;
+    color:#fff;
+">
+    <div style="
+        font-size:13px;
+        font-weight:900;
+        letter-spacing:.7px;
+        margin-bottom:12px;
+    ">
+        🎽 ЦВЕТА ФОРМЫ КОМАНД
+    </div>
+
+    <div style="
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        gap:12px;
+    ">
+        <label style="
+            display:grid;
+            gap:7px;
+            font-size:12px;
+            font-weight:700;
+        ">
+            ХОЗЯЕВА · HOME
+            <input
+                id="jligaHomeKit"
+                type="color"
+                value="#2563eb"
+                aria-label="Цвет формы хозяев"
+                style="
+                    width:100%;
+                    height:46px;
+                    cursor:pointer;
+                    background:#26364e;
+                    border:1px solid #6e7892;
+                    border-radius:9px;
+                    padding:4px;
+                "
+            >
+        </label>
+
+        <label style="
+            display:grid;
+            gap:7px;
+            font-size:12px;
+            font-weight:700;
+        ">
+            ГОСТИ · AWAY
+            <input
+                id="jligaAwayKit"
+                type="color"
+                value="#ef4444"
+                aria-label="Цвет формы гостей"
+                style="
+                    width:100%;
+                    height:46px;
+                    cursor:pointer;
+                    background:#26364e;
+                    border:1px solid #6e7892;
+                    border-radius:9px;
+                    padding:4px;
+                "
+            >
+        </label>
+    </div>
+
+    <div style="
+        margin-top:10px;
+        color:#c1ccdc;
+        font-size:11px;
+    ">
+        После выбора нажми
+        «Применить оформление в эфире».
+    </div>
+</div>
+<button
                     type="button"
                     class="btn wide spaced"
                     id="broadcastSaveDisplay"
@@ -1944,6 +2026,133 @@ body {
 
 
                 <div id="settings" class="collapse">
+
+<!-- JLIGA_CLOCK_AND_CENTER_V1 -->
+<div id="jliga-clock-settings" style="
+    border:1px solid #566175;
+    border-radius:12px;
+    padding:14px;
+    margin:12px 0;
+    background:#1c273a;
+    color:#fff;
+">
+    <div style="font-weight:900;margin-bottom:12px">
+        ⏱ Длительность матча и перерывы
+    </div>
+
+    <div style="
+        display:grid;
+        grid-template-columns:1fr 1fr;
+        gap:10px;
+    ">
+        <label>
+            Тайм (мин)
+            <input
+                id="jlHalf"
+                class="field"
+                type="number"
+                min="1"
+                max="90"
+                value="45"
+            >
+        </label>
+
+        <label>
+            Перерыв (мин)
+            <input
+                id="jlBreak"
+                class="field"
+                type="number"
+                min="1"
+                max="60"
+                value="15"
+            >
+        </label>
+
+        <label>
+            Доп. тайм (мин)
+            <input
+                id="jlExtra"
+                class="field"
+                type="number"
+                min="1"
+                max="45"
+                value="15"
+            >
+        </label>
+
+        <label>
+            Перерыв доп. времени (мин)
+            <input
+                id="jlExtraBreak"
+                class="field"
+                type="number"
+                min="1"
+                max="30"
+                value="5"
+            >
+        </label>
+    </div>
+
+    <div class="hint">
+        Длительности сохраняются кнопкой
+        «Применить оформление в эфире» ниже.
+    </div>
+
+    <div class="label" style="margin-top:14px">
+        Быстрый переход к этапу
+    </div>
+
+    <select id="jlJumpPhase" class="field">
+        <option value="FIRST_HALF">
+            1-й тайм
+        </option>
+        <option value="HALF_TIME">
+            Перерыв после 1-го тайма
+        </option>
+        <option value="SECOND_HALF">
+            2-й тайм
+        </option>
+        <option value="EXTRA_TIME_FIRST">
+            1-й дополнительный тайм
+        </option>
+        <option value="EXTRA_TIME_BREAK">
+            Перерыв дополнительного времени
+        </option>
+        <option value="EXTRA_TIME_SECOND">
+            2-й дополнительный тайм
+        </option>
+        <option value="PENALTIES">
+            Пенальти
+        </option>
+        <option value="FINISHED">
+            Матч завершён
+        </option>
+    </select>
+
+    <button
+        type="button"
+        id="jlJumpButton"
+        class="btn wide spaced"
+    >
+        ▶ Перейти к этапу и запустить часы
+    </button>
+
+    <div
+        id="jlTimeRemaining"
+        class="hint"
+        aria-live="polite"
+    >
+        Остаток времени: —
+    </div>
+
+    <div class="hint">
+        Этапы переключаются вручную.
+        Переход меняет эфирный таймер,
+        но не официальный протокол матча.
+    </div>
+</div>
+
 
 
 
@@ -2782,6 +2991,23 @@ function applyState(next) {
     }
 
 
+
+    // JLIGA_SCORE_TV_ALL_V1
+    // Старый GET с той же ревизией не может
+    // возвращать предыдущий счёт на экран.
+
+    if (
+        state &&
+        String(next.match_id) === String(state.match_id) &&
+        Number.isFinite(Number(next.revision)) &&
+        Number(next.revision) === Number(state.revision)
+    ) {
+        next = {
+            ...next,
+            home_score: state.home_score,
+            away_score: state.away_score
+        };
+    }
 
     state = next;
 
@@ -5536,6 +5762,9 @@ $("broadcastSaveDisplay").onclick = async () => {
                 },
 
                 body: JSON.stringify({
+                    ...window.JLigaTimingValues(),
+                    home_kit_color: $("jligaHomeKit").value,
+                    away_kit_color: $("jligaAwayKit").value,
                     home_name:
                         $("broadcastHomeLabel").value.trim(),
 
@@ -6412,6 +6641,349 @@ init();
     console.info(
         "J-LIGA: оформление раздела «Матч и турнир» включено"
     );
+})();
+</script>
+
+
+<!-- JLIGA_KIT_COLORS_2026_SYNC -->
+<script>
+(() => {
+    const home = document.getElementById('jligaHomeKit');
+    const away = document.getElementById('jligaAwayKit');
+
+    if (!home || !away) return;
+
+    let dirtyHome = false;
+    let dirtyAway = false;
+
+    home.addEventListener('input', () => {
+        dirtyHome = true;
+    });
+
+    away.addEventListener('input', () => {
+        dirtyAway = true;
+    });
+
+    const valid = value =>
+        /^#[0-9a-f]{6}$/i.test(value || '');
+
+    function sync() {
+        const current = window.JLigaStudio?.getState?.();
+
+        if (!current) return;
+
+        const a = valid(current.display_home_kit_color)
+            ? current.display_home_kit_color
+            : '#2563eb';
+
+        const b = valid(current.display_away_kit_color)
+            ? current.display_away_kit_color
+            : '#ef4444';
+
+        if (!dirtyHome) {
+            home.value = a;
+        }
+
+        if (!dirtyAway) {
+            away.value = b;
+        }
+
+        if (
+            dirtyHome &&
+            home.value.toLowerCase() === a.toLowerCase()
+        ) {
+            dirtyHome = false;
+        }
+
+        if (
+            dirtyAway &&
+            away.value.toLowerCase() === b.toLowerCase()
+        ) {
+            dirtyAway = false;
+        }
+    }
+
+    sync();
+
+    setInterval(sync, 1000);
+})();
+</script>
+
+
+<!-- JLIGA_CLOCK_AND_CENTER_V1 -->
+<script>
+(() => {
+    "use strict";
+
+    const ids = [
+        "jlHalf",
+        "jlBreak",
+        "jlExtra",
+        "jlExtraBreak"
+    ];
+
+    const fields = ids.map(
+        id => document.getElementById(id)
+    );
+
+    const button = document.getElementById(
+        "jlJumpButton"
+    );
+
+    const phase = document.getElementById(
+        "jlJumpPhase"
+    );
+
+    const remaining = document.getElementById(
+        "jlTimeRemaining"
+    );
+
+    if (
+        fields.some(element => !element) ||
+        !button ||
+        !phase
+    ) {
+        return;
+    }
+
+    const defaults = [45, 15, 15, 5];
+
+    const maximums = [90, 60, 45, 30];
+
+    const stateKeys = [
+        "display_half_minutes",
+        "display_break_minutes",
+        "display_extra_minutes",
+        "display_extra_break_minutes"
+    ];
+
+    const changed = [
+        false,
+        false,
+        false,
+        false
+    ];
+
+    const values = () => fields.map((field, index) => {
+        const number = Number(field.value);
+
+        if (!field.value || !Number.isFinite(number)) {
+            return defaults[index];
+        }
+
+        return Math.max(
+            1,
+            Math.min(
+                maximums[index],
+                Math.round(number)
+            )
+        );
+    });
+
+    fields.forEach((field, index) => {
+        field.addEventListener("input", () => {
+            changed[index] = true;
+        });
+    });
+
+    window.JLigaTimingValues = () => {
+        const [
+            half,
+            pause,
+            extra,
+            extraBreak
+        ] = values();
+
+        return {
+            half_minutes: half,
+            break_minutes: pause,
+            extra_minutes: extra,
+            extra_break_minutes: extraBreak
+        };
+    };
+
+    function current() {
+        return window.JLigaStudio?.getState?.();
+    }
+
+    function refreshTimeSettings() {
+        const state = current();
+
+        if (!state) {
+            return;
+        }
+
+        fields.forEach((field, index) => {
+            const value =
+                state[stateKeys[index]] ??
+                defaults[index];
+
+            if (
+                !changed[index] &&
+                document.activeElement !== field
+            ) {
+                field.value = value;
+            }
+
+            if (String(field.value) === String(value)) {
+                changed[index] = false;
+            }
+        });
+
+        const [
+            half,
+            pause,
+            extra,
+            extraBreak
+        ] = values();
+
+        const elapsed = (
+            typeof currentMs === "function"
+                ? currentMs()
+                : Number(
+                    state.current_elapsed_ms ??
+                    state.elapsed_ms ??
+                    0
+                )
+        ) / 60000;
+
+        const limits = {
+            FIRST_HALF: half,
+            HALF_TIME: pause,
+            SECOND_HALF: half * 2,
+            EXTRA_TIME_FIRST: half * 2 + extra,
+            EXTRA_TIME_BREAK: extraBreak,
+            EXTRA_TIME_SECOND: half * 2 + extra * 2
+        };
+
+        const limit = limits[state.phase];
+
+        if (limit === undefined) {
+            remaining.textContent =
+                "Этап: " + (state.phase || "—");
+
+            return;
+        }
+
+        const seconds = Math.max(
+            0,
+            Math.round((limit - elapsed) * 60)
+        );
+
+        const minutesText = String(
+            Math.floor(seconds / 60)
+        ).padStart(2, "0");
+
+        const secondsText = String(
+            seconds % 60
+        ).padStart(2, "0");
+
+        remaining.textContent =
+            "До конца этапа: " +
+            minutesText +
+            ":" +
+            secondsText +
+            (
+                seconds === 0
+                    ? " · Время вышло"
+                    : ""
+            );
+    }
+
+    button.addEventListener("click", async () => {
+        const studio = window.JLigaStudio;
+
+        if (
+            !studio ||
+            !studio.command ||
+            !current()
+        ) {
+            return;
+        }
+
+        const confirmed = confirm(
+            "Переключить фазу матча " +
+            "и установить эфирные часы?"
+        );
+
+        if (!confirmed) {
+            return;
+        }
+
+        const state = current();
+
+        const [
+            half,
+            ,
+            extra
+        ] = values();
+
+        const starts = {
+            FIRST_HALF: 0,
+            HALF_TIME: 0,
+            SECOND_HALF: half,
+            EXTRA_TIME_FIRST: half * 2,
+            EXTRA_TIME_BREAK: 0,
+            EXTRA_TIME_SECOND: half * 2 + extra,
+            PENALTIES: 0,
+            FINISHED: half * 2 + extra * 2
+        };
+
+        button.disabled = true;
+
+        try {
+            if (state.clock_running) {
+                const paused = await studio.command(
+                    "PAUSE_CLOCK"
+                );
+
+                if (!paused) {
+                    return;
+                }
+            }
+
+            const phaseChanged = await studio.command(
+                "SET_PHASE",
+                {
+                    phase: phase.value
+                }
+            );
+
+            if (!phaseChanged) {
+                return;
+            }
+
+            const clockChanged = await studio.command(
+                "SET_CLOCK",
+                {
+                    elapsed_ms: Math.round(
+                        starts[phase.value] * 60000
+                    )
+                }
+            );
+
+            if (!clockChanged) {
+                return;
+            }
+
+            if (
+                phase.value !== "FINISHED" &&
+                phase.value !== "PENALTIES"
+            ) {
+                await studio.command("START_CLOCK");
+            }
+
+        } finally {
+            button.disabled = false;
+        }
+    });
+
+    setInterval(
+        refreshTimeSettings,
+        500
+    );
+
+    refreshTimeSettings();
 })();
 </script>
 

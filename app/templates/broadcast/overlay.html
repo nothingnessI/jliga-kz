@@ -1014,7 +1014,150 @@ body.debug #connection {
     text-align: center;
 }
 
+
+/* JLIGA_OFFICIAL_BRANDING_V1 */
+
+/* Официальный логотип J-LIGA */
+#scoreboard .brand::before,
+#btScoreboard.bt-jliga .bt-league::before {
+    background-image:
+        url('/static/img/jliga-broadcast-logo.webp') !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: contain !important;
+}
+
+/* Эмблема в шапках эфирных карточек */
+#graphic:not(.hidden) .g-head::after {
+    background-image:
+        url('/static/img/jliga-broadcast-logo.webp'),
+        linear-gradient(
+            135deg,
+            rgba(9, 18, 39, .95),
+            rgba(27, 44, 74, .95)
+        ) !important;
+
+    background-repeat: no-repeat !important;
+    background-position:
+        left 5px center,
+        center !important;
+
+    background-size:
+        34px 34px,
+        cover !important;
+}
+
+/* Официальный логотип в событиях */
+#btEvent .bt-event-top::after {
+    background-image:
+        url('/static/img/jliga-broadcast-logo.webp'),
+        linear-gradient(
+            135deg,
+            rgba(9, 18, 39, .95),
+            rgba(27, 44, 74, .95)
+        ) !important;
+
+    background-repeat: no-repeat !important;
+    background-position:
+        left 5px center,
+        center !important;
+
+    background-size:
+        33px 33px,
+        cover !important;
+}
+
 </style>
+
+<!-- JLIGA_KIT_COLORS_2026 -->
+<style>
+.jliga-kit-shirt {
+    width: 31px;
+    height: 36px;
+    flex: 0 0 31px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 2px;
+    filter: drop-shadow(0 2px 3px #0007);
+}
+
+.jliga-kit-shirt svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+}
+
+#scoreboard .team .jliga-kit-shirt {
+    width: 33px;
+    height: 38px;
+    flex-basis: 33px;
+}
+
+#btScoreboard .bt-team .jliga-kit-shirt {
+    width: 28px;
+    height: 33px;
+    flex-basis: 28px;
+}
+</style>
+
+
+<!-- JLIGA_CLOCK_AND_CENTER_V1 -->
+<style>
+/* Центральное отображение только выбранных
+   карточек матча. Другие титры не перемещаем. */
+
+#graphic.jl-center-show {
+    left: 50%;
+    top: 50%;
+    bottom: auto;
+
+    width: max-content;
+    max-width: 1200px;
+
+    transform: translate(-50%, -50%);
+
+    transform-origin: center;
+
+    animation:
+        jl-center-appear
+        .65s
+        cubic-bezier(.15, .85, .25, 1)
+        both;
+
+    z-index: 20;
+}
+
+#graphic.jl-center-show > * {
+    max-width: 1150px;
+}
+
+@keyframes jl-center-appear {
+    from {
+        opacity: 0;
+        transform:
+            translate(-50%, -46%)
+            scale(.88);
+        filter: blur(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform:
+            translate(-50%, -50%)
+            scale(1);
+        filter: blur(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #graphic.jl-center-show {
+        animation: none;
+    }
+}
+</style>
+
 </head>
 
 <body>
@@ -1538,6 +1681,7 @@ function dateText(raw) {
    SCOREBOARD
    ============================================ */
 
+// JLIGA_FULL_NAMES_LEFT_LOGO_V1
 function displayScoreboard() {
     if (!state) return;
 
@@ -1559,12 +1703,16 @@ function displayScoreboard() {
 
     $("home").textContent =
         state.display_home_name ||
+        state.home_team_name ||
+        team("home").name ||
         state.home_team_short_name ||
         team("home").short_name ||
         "HOME";
 
     $("away").textContent =
         state.display_away_name ||
+        state.away_team_name ||
+        team("away").name ||
         state.away_team_short_name ||
         team("away").short_name ||
         "AWAY";
@@ -2558,6 +2706,83 @@ function renderGraphic() {
         );
     }
 
+
+    // JLIGA_CLOCK_AND_CENTER_V1
+
+    const centerButton = String(
+        payload.__jliga_button || ""
+    ).toLowerCase();
+
+    const centered = [
+        "match",
+        "comparison",
+        "standings",
+        "events"
+    ].includes(centerButton) || (
+        !centerButton &&
+        [
+            "MATCH_INFO",
+            "COMPARISON",
+            "STANDINGS"
+        ].includes(type)
+    );
+
+    outer.classList.remove("jl-center-show");
+
+    if (centered) {
+        // Повторно запускаем анимацию
+        // при переключении карточек.
+        void outer.offsetWidth;
+
+        outer.classList.add("jl-center-show");
+    }
+
+
+    // JLIGA_SELECTIVE_ANIMATIONS_V1
+    // По центру только четыре карточки раздела
+    // "Матч и турнир". Остальные графики не переносим.
+
+    const buttonKey = String(
+        payload.__jliga_button || ""
+    ).toLowerCase();
+
+    const centerButtons = new Set([
+        "match",
+        "comparison",
+        "standings",
+        "events"
+    ]);
+
+    const isCenterGraphic = centerButtons.has(buttonKey);
+
+    const isSpecialEvent = [
+        "GOAL",
+        "YELLOW_CARD",
+        "RED_CARD",
+        "SUBSTITUTION"
+    ].includes(type);
+
+    outer.classList.remove(
+        "jl-center-four",
+        "jl-other-graphic",
+        "jl-special-event",
+        "jl-center-show",
+        "jl-tv-centered"
+    );
+
+    if (isSpecialEvent) {
+        outer.classList.add("jl-special-event");
+    } else if (isCenterGraphic) {
+        outer.classList.add("jl-center-four");
+    } else {
+        outer.classList.add("jl-other-graphic");
+    }
+
+    // Сбрасываем старую анимацию,
+    // чтобы новая запускалась сразу.
+    void outer.offsetWidth;
+
+
     outer.classList.remove("hidden");
 }
 
@@ -2580,6 +2805,23 @@ function applyState(next) {
         Number(state.revision)
     ) {
         return;
+    }
+
+    // JLIGA_SCORE_TV_ALL_V1
+    // При одинаковой ревизии сохраняем
+    // уже полученный счёт.
+
+    if (
+        state &&
+        String(next.match_id) === String(state.match_id) &&
+        Number.isFinite(Number(next.revision)) &&
+        Number(next.revision) === Number(state.revision)
+    ) {
+        next = {
+            ...next,
+            home_score: state.home_score,
+            away_score: state.away_score
+        };
     }
 
     const scoreChanged =
@@ -2803,7 +3045,14 @@ async function refreshDisplaySettings() {
                 Number(state.revision)
         );
 
-        if (scoreChanged || revisionChanged) {
+        if (
+            revisionChanged ||
+            (
+                scoreChanged &&
+                Number(latest.revision) >
+                    Number(state.revision)
+            )
+        ) {
             applyState(latest);
             return;
         }
@@ -2969,7 +3218,7 @@ addEventListener("pagehide", () => {
     "use strict";
 
     const PAGE_SIZE = 6;
-    const PAGE_DURATION = 6000;
+    const PAGE_DURATION = 15000;
 
     let currentList = null;
     let currentCount = 0;
@@ -3124,6 +3373,348 @@ addEventListener("pagehide", () => {
     );
 })();
 </script>
+
+
+<!-- JLIGA_KIT_COLORS_2026 -->
+<script>
+(() => {
+    'use strict';
+
+    const id = Number({{ session_id | tojson }});
+
+    if (!Number.isInteger(id) || id < 1) {
+        return;
+    }
+
+    const endpoint =
+        `/api/v1/broadcast/sessions/${id}/public`;
+
+    let busy = false;
+
+    const fallback = {
+        home: '#2563eb',
+        away: '#ef4444'
+    };
+
+    const color = (value, defaultValue) =>
+        /^#[0-9a-f]{6}$/i.test(value || '')
+            ? value
+            : defaultValue;
+
+    function place(container, side, kitColor) {
+        if (!container) return;
+
+        let icon = container.querySelector(
+            '[data-jliga-shirt="' + side + '"]'
+        );
+
+        if (!icon) {
+            icon = document.createElement('span');
+
+            icon.className = 'jliga-kit-shirt';
+            icon.dataset.jligaShirt = side;
+
+            icon.setAttribute('aria-hidden', 'true');
+
+            icon.innerHTML = `
+                <svg
+                    viewBox="0 0 42 46"
+                    xmlns="http://www.w3.org/2000/svg"
+                >
+                    <path
+                        class="kit-body"
+                        d="M11 3 16 1h10l5 2 10 9-7 12-5-4v24H13V20l-5 4L1 12Z"
+                        stroke="rgba(255,255,255,.55)"
+                        stroke-width="1.1"
+                        stroke-linejoin="round"
+                    />
+                    <path
+                        d="M16 1 Q21 11 26 1"
+                        fill="none"
+                        stroke="rgba(0,0,0,.45)"
+                        stroke-width="3"
+                    />
+                    <path
+                        d="M14 25v16M28 25v16"
+                        stroke="rgba(0,0,0,.12)"
+                        stroke-width="2"
+                    />
+                </svg>
+            `;
+
+            const name = container.querySelector(
+                side === 'home'
+                    ? '#home, [data-bt="home-name"]'
+                    : '#away, [data-bt="away-name"]'
+            );
+
+            if (name) {
+                name.before(icon);
+            } else {
+                container.appendChild(icon);
+            }
+        }
+
+        const path = icon.querySelector('.kit-body');
+
+        if (path) {
+            path.setAttribute('fill', kitColor);
+        }
+    }
+
+    function draw(homeColor, awayColor) {
+        const originalHome =
+            document.getElementById('homeLogo')
+                ?.closest('.team');
+
+        const originalAway =
+            document.getElementById('awayLogo')
+                ?.closest('.team');
+
+        place(originalHome, 'home', homeColor);
+        place(originalAway, 'away', awayColor);
+
+        const themed = document.getElementById(
+            'btScoreboard'
+        );
+
+        if (themed) {
+            place(
+                themed.querySelector(
+                    '[data-bt="home-name"]'
+                )?.closest('.bt-team'),
+                'home',
+                homeColor
+            );
+
+            place(
+                themed.querySelector(
+                    '[data-bt="away-name"]'
+                )?.closest('.bt-team'),
+                'away',
+                awayColor
+            );
+        }
+    }
+
+    async function sync() {
+        if (busy) return;
+
+        busy = true;
+
+        try {
+            const response = await fetch(
+                endpoint,
+                {cache: 'no-store'}
+            );
+
+            if (!response.ok) return;
+
+            const state = await response.json();
+
+            draw(
+                color(
+                    state.display_home_kit_color,
+                    fallback.home
+                ),
+                color(
+                    state.display_away_kit_color,
+                    fallback.away
+                )
+            );
+
+        } catch (error) {
+            console.debug('J-LIGA kit:', error);
+
+        } finally {
+            busy = false;
+        }
+    }
+
+    sync();
+
+    setInterval(sync, 1500);
+})();
+</script>
+
+
+<!-- JLIGA_CLEAN_FOOTNOTES_REAL_LOGO_V1 -->
+<style id="jliga-clean-footnotes-real-logo">
+
+/* Убираем пояснительные сноски. */
+
+#scene #graphic .jtv-bottom,
+#scene #graphic .jtv-events-footer,
+#scene #graphic .g-foot,
+#scene #graphic .jtv-vs small,
+#scene #graphic .jtv-events-card .jtv-bottom {
+    display: none !important;
+}
+
+/* У пагинации событий сохраняем счётчик. */
+
+#scene #graphic .jl-events-pagination > span:first-child {
+    display: none !important;
+}
+
+/* Оригинальное табло J-LIGA. */
+
+#scene #scoreboard .brand {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px;
+    padding: 0 7px;
+}
+
+#scene #scoreboard .brand::before {
+    content: "" !important;
+    display: block !important;
+    width: 31px !important;
+    height: 38px !important;
+    flex: 0 0 31px !important;
+
+    background:
+        url('/static/img/jliga-broadcast-logo.webp')
+        center / contain no-repeat !important;
+}
+
+/* Логотип в информационных карточках. */
+
+#scene #graphic:not(.hidden) .g-head {
+    position: relative !important;
+    padding-right: 125px !important;
+}
+
+#scene #graphic:not(.hidden) .g-head::after {
+    content: "J-LIGA" !important;
+
+    position: absolute !important;
+    right: 12px !important;
+    top: 50% !important;
+
+    transform: translateY(-50%) !important;
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+
+    box-sizing: border-box !important;
+
+    width: 105px !important;
+    height: 43px !important;
+
+    padding: 0 7px 0 42px !important;
+
+    border-radius: 8px !important;
+
+    background:
+        url('/static/img/jliga-broadcast-logo.webp')
+        4px center / 38px 38px no-repeat,
+        rgba(10,20,41,.85) !important;
+
+    color: #fff !important;
+    font: 900 12px/1 Arial,sans-serif !important;
+    letter-spacing: .5px !important;
+    white-space: nowrap !important;
+
+    box-shadow: 0 2px 12px #0005;
+}
+
+/* Логотип возле табло остальных лиг. */
+
+#scene #btScoreboard:not(.bt-jliga)::after {
+    content: "" !important;
+    display: block !important;
+
+    position: absolute !important;
+    top: 5px !important;
+    right: -47px !important;
+
+    width: 40px !important;
+    height: 40px !important;
+
+    border-radius: 7px !important;
+
+    background:
+        url('/static/img/jliga-broadcast-logo.webp')
+        center / 36px 36px no-repeat,
+        rgba(15,25,46,.85) !important;
+
+    box-shadow: 0 4px 12px #0007;
+}
+
+/* Логотип в табло J-LIGA TV. */
+
+#scene #btScoreboard.bt-jliga .bt-league::before {
+    content: "" !important;
+    display: block !important;
+
+    width: 36px !important;
+    height: 37px !important;
+    flex: 0 0 36px !important;
+
+    background:
+        url('/static/img/jliga-broadcast-logo.webp')
+        center / contain no-repeat !important;
+}
+
+/* Логотип в анимациях гола, замены, карточек. */
+
+#scene #btEvent .bt-event-top {
+    position: relative !important;
+    padding-right: 110px !important;
+}
+
+#scene #btEvent .bt-event-top::after {
+    content: "J-LIGA" !important;
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+
+    position: absolute !important;
+    right: 10px !important;
+    top: 50% !important;
+
+    transform: translateY(-50%) !important;
+
+    box-sizing: border-box !important;
+
+    width: 102px !important;
+    height: 40px !important;
+
+    padding: 0 7px 0 41px !important;
+
+    border-radius: 7px !important;
+
+    background:
+        url('/static/img/jliga-broadcast-logo.webp')
+        4px center / 36px 36px no-repeat,
+        rgba(10,20,41,.9) !important;
+
+    color: #fff !important;
+    font: 900 12px/1 Arial,sans-serif !important;
+    letter-spacing: .5px !important;
+    white-space: nowrap !important;
+}
+
+/* Логотип рядом с погодой Алматы. */
+
+#scene .weather-almaty::before {
+    content: "";
+
+    display: block;
+
+    width: 38px;
+    height: 42px;
+    flex: 0 0 38px;
+
+    background:
+        url('/static/img/jliga-broadcast-logo.webp')
+        center / contain no-repeat;
+}
+
+</style>
 
 </body>
 </html>
