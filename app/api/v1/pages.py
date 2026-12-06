@@ -2549,6 +2549,12 @@ async def admin_tournaments_list(
             reverse=True
         )
 
+    # JLIGA_ADMIN_MATCH_TIME_V1
+    # Только отображение: БД не изменяется.
+    for tournament_item in tournaments:
+        for match_item in tournament_item.matches:
+            match_item.local_match_date = to_local_time(match_item.match_date)
+
     seasons_result = await db.execute(
         select(Tournament.season).distinct().order_by(Tournament.season.desc())
     )

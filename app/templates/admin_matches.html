@@ -71,9 +71,9 @@
 
             <div class="d-flex justify-content-between align-items-center mb-3">
                 <div>
-                    {% if match.match_date %}
-                        <span class="fw-bold text-dark"><i class="bi bi-calendar3 me-1"></i>{{ match.match_date.strftime('%d.%m.%Y') }}</span>
-                        <span class="text-muted ms-1"><i class="bi bi-clock me-1"></i>{{ match.match_date.strftime('%H:%M') }}</span>
+                    {% if match.local_match_date %}
+                        <span class="fw-bold text-dark"><i class="bi bi-calendar3 me-1"></i>{{ match.local_match_date.strftime('%d.%m.%Y') }}</span>
+                        <span class="text-muted ms-1"><i class="bi bi-clock me-1"></i>{{ match.local_match_date.strftime('%H:%M') }}</span>
                     {% else %}
                         <span class="badge bg-secondary py-2 px-3">Дата TBA</span>
                     {% endif %}
@@ -106,7 +106,7 @@
                 <div class="text-center px-3" style="cursor: pointer;"
                      data-bs-toggle="modal" data-bs-target="#quickEditModal"
                      data-id="{{ match.id }}"
-                     data-date="{{ match.match_date.strftime('%Y-%m-%dT%H:%M') if match.match_date else '' }}"
+                     data-date="{{ match.local_match_date.strftime('%Y-%m-%dT%H:%M') if match.local_match_date else '' }}"
                      data-home="{{ match.home_score if match.home_score is not none else '' }}"
                      data-away="{{ match.away_score if match.away_score is not none else '' }}"
                      data-hpen="{{ match.home_penalty if match.home_penalty is not none else '' }}"

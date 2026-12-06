@@ -1,235 +1,276 @@
 
 from pathlib import Path
 from datetime import datetime
+import ast
 import re
 import shutil
 import sys
 
+from jinja2 import Environment
+
 
 ROOT = Path(__file__).resolve().parent
 
-OVERLAY = (
-    ROOT
-    / "app"
-    / "templates"
-    / "broadcast"
-    / "overlay.html"
-)
+PAGES = ROOT / "app/api/v1/pages.py"
 
-MARKER = "JLIGA_SCORE_REFRESH_V2"
+TEMPLATES = [
+    ROOT / "app/templates/admin_matches.html",
+    ROOT / "app/templates/admin_tournaments.html",
+]
 
-UPDATE_CODE = """
-        // JLIGA_SCORE_REFRESH_V2
-        // Синхронизируем счёт со свежим состоянием сервера.
-
-        const scoreChanged = state && (
-            Number(latest.home_score) !==
-                Number(state.home_score) ||
-            Number(latest.away_score) !==
-                Number(state.away_score)
-        );
-
-        const revisionChanged = state && (
-            Number.isFinite(Number(latest.revision)) &&
-            Number.isFinite(Number(state.revision)) &&
-            Number(latest.revision) >
-                Number(state.revision)
-        );
-
-        if (scoreChanged || revisionChanged) {
-            applyState(latest);
-            return;
-        }
-"""
+MARKER = "JLIGA_ADMIN_MATCH_TIME_V1"
 
 
-def patch_overlay(source):
-    if MARKER in source:
-        return source, False
+def find_function(source, name):
+    tree = ast.parse(source)
 
-    function_pattern = re.compile(
-        r"async\s+function\s+refreshDisplaySettings"
-        r"\s*\(\s*\)\s*\{"
-    )
-
-    matches = list(
-        function_pattern.finditer(source)
-    )
+    matches = [
+        node
+        for node in tree.body
+        if isinstance(node, ast.AsyncFunctionDef)
+        and node.name == name
+    ]
 
     if len(matches) != 1:
         raise RuntimeError(
-            "Не найдена единственная функция "
-            "refreshDisplaySettings(). "
-            "Файл не изменён."
+            f"Не найдена единственная функция {name}"
         )
 
-    start = matches[0].start()
+    return matches[0]
 
-    # Определяем конец участка синхронизации,
-    # не опираясь на форматирование setInterval.
-    next_section = source.find(
-        "/* ============================================",
-        matches[0].end(),
-    )
 
-    if next_section < 0:
+def ensure_local_dates(source, function_name):
+    node = find_function(source, function_name)
+    lines = source.splitlines(keepends=True)
+
+    start = node.lineno - 1
+    end = node.end_lineno
+
+    fragment = "".join(lines[start:end])
+
+    if "to_local_time(" not in source:
         raise RuntimeError(
-            "Не найдена граница раздела START. "
-            "Файл не изменён."
+            "В pages.py отсутствует функция to_local_time(). "
+            "Неизвестный формат хранения времени."
         )
 
-    fragment = source[start:next_section]
+    if "local_match_date = to_local_time(" in fragment:
+        return source
 
-    anchor_pattern = re.compile(
-        r"const\s+latest\s*=\s*await\s+"
-        r"response\.json\s*\(\s*\)\s*;"
-    )
-
-    anchors = list(
-        anchor_pattern.finditer(fragment)
-    )
-
-    if len(anchors) != 1:
-        raise RuntimeError(
-            "Не удалось найти чтение ответа API "
-            "в refreshDisplaySettings(). "
-            "Файл не изменён."
+    if function_name == "admin_matches_list":
+        anchor = re.search(
+            r"(?m)^[ \t]*tournaments\s*=\s*"
+            r"\(await db\.execute",
+            fragment,
         )
 
-    anchor = anchors[0]
-
-    # Вставляем проверку изменения счёта сразу
-    # после получения свежего JSON.
-    fragment = (
-        fragment[:anchor.end()]
-        + "\n"
-        + UPDATE_CODE
-        + fragment[anchor.end():]
-    )
-
-    updated = (
-        source[:start]
-        + fragment
-        + source[next_section:]
-    )
-
-    # Ускоряем уже существующий цикл обновления.
-    # Поддерживаются переносы строк и пробелы.
-    interval_pattern = re.compile(
-        r"setInterval\s*\(\s*"
-        r"refreshDisplaySettings\s*,\s*"
-        r"\d+\s*\)"
-    )
-
-    updated, count = interval_pattern.subn(
-        "setInterval(refreshDisplaySettings, 1000)",
-        updated,
-        count=1,
-    )
-
-    if count != 1:
-        raise RuntimeError(
-            "Не найден существующий таймер "
-            "refreshDisplaySettings(). "
-            "Файл не изменён."
-        )
-
-    # Проверяем, что главная функция отрисовки
-    # и функция обновления состояния сохранились.
-    required = (
-        "function applyState(next)",
-        "function displayScoreboard()",
-        "function refreshDisplaySettings()",
-        "JLIGA_SCORE_REFRESH_V2",
-    )
-
-    for item in required:
-        if item not in updated:
+        if not anchor:
             raise RuntimeError(
-                f"Проверка не пройдена: {item}. "
-                "Файл не изменён."
+                "Не найдено место обновления дат "
+                "в admin_matches_list"
             )
 
-    return updated, True
+        insertion = (
+            "    for match_item in matches:\n"
+            "        match_item.local_match_date = "
+            "to_local_time(match_item.match_date)\n\n"
+        )
+
+    else:
+        anchor = re.search(
+            r"(?m)^    seasons_result\s*=\s*await db\.execute",
+            fragment,
+        )
+
+        if not anchor:
+            raise RuntimeError(
+                "Не найдено место обновления дат "
+                "в admin_tournaments_list"
+            )
+
+        insertion = (
+            "    # JLIGA_ADMIN_MATCH_TIME_V1\n"
+            "    # Только отображение: БД не изменяется.\n"
+            "    for tournament_item in tournaments:\n"
+            "        for match_item in tournament_item.matches:\n"
+            "            match_item.local_match_date = "
+            "to_local_time(match_item.match_date)\n\n"
+        )
+
+    fragment = (
+        fragment[:anchor.start()]
+        + insertion
+        + fragment[anchor.start():]
+    )
+
+    return (
+        "".join(lines[:start])
+        + fragment
+        + "".join(lines[end:])
+    )
+
+
+def patch_pages(source):
+    updated = ensure_local_dates(
+        source, "admin_matches_list"
+    )
+
+    updated = ensure_local_dates(
+        updated, "admin_tournaments_list"
+    )
+
+    return updated
+
+
+def patch_template(source):
+    count = 0
+
+    # Меняем только выражения Jinja2,
+    # не трогая JavaScript, формы и SQL.
+    jinja_pattern = re.compile(
+        r"(\{\{.*?\}\}|\{%.*?%\})",
+        flags=re.DOTALL,
+    )
+
+    date_pattern = re.compile(
+        r"\b(m|match)\.match_date\b"
+    )
+
+    def replace_expression(match):
+        nonlocal count
+
+        expression = match.group(0)
+
+        updated, replacements = date_pattern.subn(
+            lambda item:
+                item.group(1) + ".local_match_date",
+            expression,
+        )
+
+        count += replacements
+
+        return updated
+
+    updated = jinja_pattern.sub(
+        replace_expression,
+        source,
+    )
+
+    return updated, count
+
+
+def validate(changes):
+    ast.parse(changes[PAGES])
+
+    environment = Environment()
+
+    for path in TEMPLATES:
+        environment.parse(changes[path])
 
 
 def main():
-    if not OVERLAY.is_file():
-        raise FileNotFoundError(
-            f"Не найден файл: {OVERLAY}"
-        )
+    paths = [PAGES, *TEMPLATES]
 
-    original = OVERLAY.read_text(
-        encoding="utf-8-sig"
+    for path in paths:
+        if not path.is_file():
+            raise FileNotFoundError(
+                f"Файл не найден: {path}"
+            )
+
+    original = {
+        path: path.read_text(encoding="utf-8-sig")
+        for path in paths
+    }
+
+    changes = {}
+
+    changes[PAGES] = patch_pages(
+        original[PAGES]
     )
 
-    updated, changed = patch_overlay(
-        original
-    )
+    replacements = {}
 
-    if not changed:
-        print(
-            "Исправление уже установлено."
+    for path in TEMPLATES:
+        updated, count = patch_template(
+            original[path]
         )
-        return
+
+        changes[path] = updated
+        replacements[path] = count
+
+    validate(changes)
+
+    modified = [
+        path for path in paths
+        if changes[path] != original[path]
+    ]
 
     timestamp = datetime.now().strftime(
         "%Y%m%d-%H%M%S"
     )
 
-    backup = OVERLAY.with_name(
-        OVERLAY.name
-        + ".backup-"
-        + timestamp
-    )
-
-    shutil.copy2(
-        OVERLAY,
-        backup
-    )
+    backups = {}
 
     try:
-        OVERLAY.write_text(
-            updated,
-            encoding="utf-8"
-        )
+        for path in modified:
+            backup = path.with_name(
+                path.name + ".backup-" + timestamp
+            )
+
+            shutil.copy2(path, backup)
+            backups[path] = backup
+
+        for path in modified:
+            path.write_text(
+                changes[path],
+                encoding="utf-8"
+            )
 
     except Exception:
-        shutil.copy2(
-            backup,
-            OVERLAY
-        )
+        for path, backup in backups.items():
+            shutil.copy2(backup, path)
         raise
 
     print()
-    print("Исправление установлено.")
+    print("Проверка завершена.")
     print()
-    print(
-        "Изменён:",
-        OVERLAY.relative_to(ROOT)
-    )
-    print(
-        "Резервная копия:",
-        backup.name
-    )
+
+    if not modified:
+        print("Изменений не требуется.")
+    else:
+        print("Обновлённые файлы:")
+
+        for path in modified:
+            print("-", path.relative_to(ROOT))
+
     print()
-    print("Синхронизация счёта: каждые 1 секунду.")
-    print("Отдельный второй таймер не добавляется.")
-    print("Табло и телевизионные стили сохранены.")
+    print("Исправленные выражения времени:")
+
+    for path, count in replacements.items():
+        print(f"- {path.name}: {count}")
+
+    print()
+    print("Часовой пояс: Asia/Almaty (UTC+5)")
+    print("Время в PostgreSQL не изменено.")
+    print("Миграции не требуются.")
+
+    if any(count == 0 for count in replacements.values()):
+        print()
+        print(
+            "ВНИМАНИЕ: в одном из шаблонов "
+            "не найдены прямые обращения "
+            "m.match_date / match.match_date. "
+            "Возможно, он уже использует "
+            "local_match_date или другую переменную."
+        )
+
     print()
     print("Перезапусти FastAPI.")
-    print("Обнови студию и источник OBS.")
 
 
 if __name__ == "__main__":
     try:
         main()
-
     except Exception as error:
-        print()
         print("ОШИБКА:", error)
-        print(
-            "Если проверка завершилась неудачно, "
-            "файл не должен был измениться."
-        )
         sys.exit(1)

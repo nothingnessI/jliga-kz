@@ -136,7 +136,7 @@
                 {% set ns_date = namespace(current='INIT') %}
 
                 {% for m in t.matches %}
-                    {% set m_date = m.match_date.date() if m.match_date else None %}
+                    {% set m_date = m.local_match_date.date() if m.local_match_date else None %}
 
                     <!-- Заголовок новой даты -->
                     {% if m_date != ns_date.current %}
@@ -156,7 +156,7 @@
                                 <div class="d-flex align-items-center gap-2" style="min-width: 100px;">
                                     <span class="badge bg-white text-dark border shadow-sm">
                                         <i class="bi bi-clock text-muted me-1"></i>
-                                        {{ m.match_date.strftime('%H:%M') if m.match_date else 'TBA' }}
+                                        {{ m.local_match_date.strftime('%H:%M') if m.local_match_date else 'TBA' }}
                                     </span>
                                     <span class="text-muted small text-uppercase fw-bold">
                                         {% if m.round %}{{ m.round }} тур{% else %}Группа{% endif %}
