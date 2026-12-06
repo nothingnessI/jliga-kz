@@ -2613,6 +2613,23 @@ async def admin_tournament_create(
     user = await get_admin_from_cookie(request, db)
     if isinstance(user, RedirectResponse): return user
 
+
+    # JLIGA_TOURNAMENT_DUPLICATES_V1
+    from sqlalchemy.exc import IntegrityError
+
+    existing_id = await db.scalar(
+        select(Tournament.id).where(
+            Tournament.name == name,
+            Tournament.season == season,
+        )
+    )
+
+    if existing_id is not None:
+        return RedirectResponse(
+            url="/admin/tournaments/create?duplicate=1",
+            status_code=303,
+        )
+
     logo_url = await save_upload_file(logo, "tournaments")
 
     try:
@@ -2648,7 +2665,22 @@ async def admin_tournament_create(
         stats_style=stats_style
     )
 
-    await crud_tournament.create(db, obj_in=tournament_in)
+
+    try:
+        await crud_tournament.create(
+            db,
+            obj_in=tournament_in,
+        )
+    except IntegrityError as exc:
+        await db.rollback()
+
+        if "uq_tournament_name_season" not in str(exc):
+            raise
+
+        return RedirectResponse(
+            url="/admin/tournaments/create?duplicate=1",
+            status_code=303,
+        )
     return RedirectResponse(url="/admin/tournaments", status_code=303)
 
 
@@ -2704,6 +2736,24 @@ async def admin_tournament_edit(
     if not tournament:
         return RedirectResponse(url="/admin/tournaments", status_code=303)
 
+
+    # JLIGA_TOURNAMENT_DUPLICATES_V1
+    from sqlalchemy.exc import IntegrityError
+
+    existing_id = await db.scalar(
+        select(Tournament.id).where(
+            Tournament.name == name,
+            Tournament.season == season,
+            Tournament.id != tournament_id,
+        )
+    )
+
+    if existing_id is not None:
+        return RedirectResponse(
+            url=f"/admin/tournaments/{tournament_id}/edit?duplicate=1",
+            status_code=303,
+        )
+
     new_logo_url = await save_upload_file(logo, "tournaments")
     final_logo_url = new_logo_url if new_logo_url else tournament.logo_url
 
@@ -2726,7 +2776,23 @@ async def admin_tournament_edit(
         tournament_format=fmt, sort_order=sort_order,
         stats_style=stats_style  # <--- ПЕРЕДАЕМ В БАЗУ
     )
-    await crud_tournament.update(db, db_obj=tournament, obj_in=tournament_in)
+
+    try:
+        await crud_tournament.update(
+            db,
+            db_obj=tournament,
+            obj_in=tournament_in,
+        )
+    except IntegrityError as exc:
+        await db.rollback()
+
+        if "uq_tournament_name_season" not in str(exc):
+            raise
+
+        return RedirectResponse(
+            url=f"/admin/tournaments/{tournament_id}/edit?duplicate=1",
+            status_code=303,
+        )
 
     if status == TournamentStatus.FINISHED:
         existing_news = await db.scalar(

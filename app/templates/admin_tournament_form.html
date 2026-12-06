@@ -1,6 +1,33 @@
 {% extends "admin_base.html" %}
 
 {% block admin_content %}
+
+{% if request.query_params.get('duplicate') == '1' %}
+<div
+    class="alert alert-warning border-0 shadow-sm d-flex align-items-start gap-3 mb-4"
+    role="alert"
+>
+    <i class="bi bi-exclamation-triangle-fill fs-4"></i>
+
+    <div>
+        <div class="fw-bold mb-1">
+            Турнир уже существует
+        </div>
+
+        <div>
+            Турнир с таким названием и сезоном уже существует
+            в базе данных J-LIGA.
+        </div>
+
+        <div class="small mt-2">
+            Укажите другое название или сезон.
+            Если хотите изменить существующий турнир,
+            откройте его через список турниров.
+        </div>
+    </div>
+</div>
+{% endif %}
+
 <!-- ШАПКА -->
 <div class="d-flex flex-column flex-sm-row justify-content-between align-items-sm-center mb-4 gap-3">
     <h4 class="fw-bold m-0">{{ 'Редактировать турнир' if tournament else 'Новый турнир' }}</h4>
