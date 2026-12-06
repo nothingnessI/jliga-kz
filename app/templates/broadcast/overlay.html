@@ -1705,6 +1705,7 @@ function displayScoreboard() {
         state.display_home_name ||
         state.home_team_name ||
         team("home").name ||
+        state.home_team_name ||
         state.home_team_short_name ||
         team("home").short_name ||
         "HOME";
@@ -1713,6 +1714,7 @@ function displayScoreboard() {
         state.display_away_name ||
         state.away_team_name ||
         team("away").name ||
+        state.away_team_name ||
         state.away_team_short_name ||
         team("away").short_name ||
         "AWAY";
@@ -3716,5 +3718,149 @@ addEventListener("pagehide", () => {
 
 </style>
 
+<!-- JLIGA_FULL_NAMES_CLEAN_V2 -->
+<style>
+
+/* JLIGA_FULL_NAMES_CLEAN_V2 */
+
+/* ======================================
+   ЛОГОТИП J-LIGA СЛЕВА
+   ====================================== */
+
+#scene #scoreboard .brand,
+#scene #btScoreboard .bt-league {
+    position: relative !important;
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    width: 78px !important;
+    min-width: 78px !important;
+    max-width: 78px !important;
+
+    flex: 0 0 78px !important;
+
+    padding: 5px !important;
+
+    background: #172743 !important;
+    color: transparent !important;
+
+    font-size: 0 !important;
+    line-height: 0 !important;
+
+    overflow: hidden !important;
+}
+
+#scene #scoreboard .brand::before,
+#scene #btScoreboard .bt-league::before {
+    content: "" !important;
+
+    display: block !important;
+
+    width: 61px !important;
+    height: 61px !important;
+
+    flex: 0 0 61px !important;
+
+    background-image:
+        url('/static/img/jliga-broadcast-logo.webp') !important;
+
+    background-position: center !important;
+    background-size: contain !important;
+    background-repeat: no-repeat !important;
+}
+
+#scene #scoreboard .brand::after,
+#scene #btScoreboard .bt-league::after,
+#scene #btScoreboard::after {
+    content: none !important;
+    display: none !important;
+}
+
+/* ======================================
+   ПОЛНЫЕ НАЗВАНИЯ КОМАНД
+   ====================================== */
+
+#scene #scoreboard .team,
+#scene #btScoreboard .bt-team {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    box-sizing: border-box !important;
+
+    flex: 0 1 auto !important;
+
+    min-width: 185px !important;
+    width: max-content !important;
+    max-width: 390px !important;
+
+    padding: 7px 13px !important;
+
+    gap: 8px !important;
+
+    overflow: visible !important;
+}
+
+#scene #scoreboard .team #home,
+#scene #scoreboard .team #away,
+#scene #btScoreboard .bt-team .bt-name {
+    display: block !important;
+
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+
+    max-width: 310px !important;
+
+    overflow: visible !important;
+    text-overflow: clip !important;
+
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+
+    font-size: 19px !important;
+    font-weight: 900 !important;
+    line-height: 1.12 !important;
+    letter-spacing: 0 !important;
+}
+
+/* Эмблемы и форма не должны сжиматься */
+
+#scene #scoreboard .team img,
+#scene #btScoreboard .bt-team .bt-crest,
+#scene #scoreboard .jliga-kit-shirt,
+#scene #btScoreboard .jliga-kit-shirt {
+    flex-shrink: 0 !important;
+}
+
+/* Ровная высота табло */
+
+#scene #btScoreboard .bt-bug {
+    min-height: 78px;
+    height: auto !important;
+    align-items: stretch !important;
+}
+
+#scene #btScoreboard .bt-clock {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+#scene #scoreboard .score,
+#scene #btScoreboard .bt-scoreline {
+    flex-shrink: 0 !important;
+}
+
+/* Маленький логотип справа больше не нужен */
+
+#scene #btScoreboard:not(.bt-jliga)::after {
+    display: none !important;
+    content: none !important;
+}
+
+</style>
 </body>
 </html>

@@ -1811,7 +1811,31 @@ body #scene #graphic.jl-center-four > div {
             );
         }
 
-        logo("home-logo", "homeLogo");
+        
+        // JLIGA_FULL_NAMES_CLEAN_V2
+        // Полные названия из Broadcast API.
+
+        const fullState = model();
+
+        if (fullState) {
+            setText(
+                "home-name",
+                fullState.display_home_name ||
+                fullState.home_team_name ||
+                fullState.home_team_short_name ||
+                "HOME"
+            );
+
+            setText(
+                "away-name",
+                fullState.display_away_name ||
+                fullState.away_team_name ||
+                fullState.away_team_short_name ||
+                "AWAY"
+            );
+        }
+
+logo("home-logo", "homeLogo");
         logo("away-logo", "awayLogo");
 
         const score = (
