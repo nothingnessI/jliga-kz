@@ -1,0 +1,4550 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>J-LIGA · Broadcast Overlay</title>
+
+<style>
+:root {
+    --navy: #151b38;
+    --dark: #11172d;
+    --accent: #c9f12d;
+    --white: #fff;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    overflow: hidden;
+    background: transparent !important;
+    font-family: Arial, Helvetica, sans-serif;
+}
+
+#scene {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: 0 0;
+    color: white;
+}
+
+.hidden {
+    display: none !important;
+}
+
+/* ============================================
+   SCOREBOARD
+   ============================================ */
+
+.scoreboard {
+    position: absolute;
+    left: 54px;
+    top: 54px;
+    display: flex;
+    height: 78px;
+    align-items: stretch;
+    filter: drop-shadow(0 5px 9px #0007);
+    font-weight: 900;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 112px;
+    background: var(--accent);
+    color: var(--navy);
+    font-size: 19px;
+    border-radius: 7px 0 0 7px;
+}
+
+.team {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    padding: 0 13px;
+    min-width: 122px;
+    max-width: 246px;
+    background: var(--navy);
+    font-size: 21px;
+    white-space: nowrap;
+    overflow: hidden;
+}
+
+.team img {
+    width: 42px;
+    height: 42px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.score {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    color: var(--navy);
+    min-width: 142px;
+    padding: 0 15px;
+    font-size: 36px;
+    font-variant-numeric: tabular-nums;
+}
+
+.clock {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0 17px;
+    min-width: 115px;
+    background: #26365a;
+    font-size: 23px;
+    border-radius: 0 7px 7px 0;
+    font-variant-numeric: tabular-nums;
+}
+
+.phase {
+    position: absolute;
+    top: 78px;
+    left: 112px;
+    background: var(--accent);
+    color: var(--navy);
+    padding: 8px 15px;
+    border-radius: 0 0 6px 6px;
+    letter-spacing: .7px;
+    font-size: 13px;
+    white-space: nowrap;
+}
+
+/* ============================================
+   GRAPHIC CONTAINER
+   ============================================ */
+
+.graphic {
+    position: absolute;
+    left: 64px;
+    bottom: 76px;
+    width: 800px;
+    max-height: 830px;
+    filter: drop-shadow(0 10px 22px #0008);
+    animation: slide .12s ease-out;
+}
+
+@keyframes slide {
+    from {
+        opacity: .25;
+        transform: translateY(22px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+.g-head {
+    background: var(--accent);
+    color: var(--navy);
+    font-size: 21px;
+    font-weight: 900;
+    padding: 13px 24px;
+    letter-spacing: 1px;
+    border-radius: 8px 8px 0 0;
+}
+
+.g-body {
+    background: linear-gradient(
+        135deg,
+        #182447,
+        #11172d
+    );
+    color: #fff;
+    padding: 25px;
+    border-radius: 0 0 8px 8px;
+    font-size: 25px;
+    font-weight: 700;
+}
+
+.g-sub {
+    color: #c5d2e3;
+    font-size: 18px;
+    font-weight: 500;
+    margin-top: 10px;
+}
+
+.g-foot {
+    font-size: 15px;
+    font-weight: 600;
+    color: #b7c4dc;
+    margin-top: 17px;
+}
+
+/* ============================================
+   GOAL / CARDS / SUBSTITUTION
+   ============================================ */
+
+.g-event {
+    width: 690px;
+}
+
+.g-event .g-body {
+    display: flex;
+    align-items: center;
+    gap: 22px;
+    min-height: 153px;
+}
+
+.event-symbol {
+    flex: 0 0 95px;
+    text-align: center;
+    font-size: 68px;
+}
+
+.event-player {
+    font-size: 36px;
+    line-height: 1.16;
+    overflow-wrap: anywhere;
+}
+
+.event-team {
+    font-size: 23px;
+    color: var(--accent);
+    margin-top: 12px;
+}
+
+.event-minute {
+    margin-left: auto;
+    align-self: flex-start;
+    font-size: 36px;
+    font-variant-numeric: tabular-nums;
+    color: var(--accent);
+}
+
+.g-event.yellow .g-head {
+    background: #ffd54c;
+}
+
+.g-event.red .g-head {
+    background: #ff4c5b;
+    color: #fff;
+}
+
+/* ============================================
+   LOWER THIRD
+   ============================================ */
+
+.g-lower {
+    width: 860px;
+}
+
+.g-lower .g-head {
+    font-size: 29px;
+}
+
+.g-lower .g-body {
+    font-size: 23px;
+    min-height: 75px;
+}
+
+/* ============================================
+   STANDINGS
+   ============================================ */
+
+.g-table {
+    width: 920px;
+}
+
+.g-table .g-body {
+    padding: 16px 20px;
+}
+
+.g-table table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 19px;
+    font-weight: 600;
+}
+
+.g-table th {
+    color: var(--accent);
+    font-size: 15px;
+    text-align: right;
+    padding: 9px 8px;
+    border-bottom: 1px solid #ffffff40;
+}
+
+.g-table td {
+    text-align: right;
+    padding: 9px 8px;
+    border-bottom: 1px solid #ffffff22;
+}
+
+.g-table th:nth-child(2),
+.g-table td:nth-child(2) {
+    text-align: left;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.g-table th:first-child,
+.g-table td:first-child {
+    width: 42px;
+    text-align: center;
+}
+
+.g-table tbody tr.focus {
+    background: #c9f12d25;
+}
+
+/* ============================================
+   TEAM ROSTER
+   ============================================ */
+
+.g-list {
+    width: 850px;
+}
+
+.g-list .g-body {
+    padding: 17px 25px;
+}
+
+.list-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 25px;
+}
+
+.list-row {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 8px 0;
+    border-bottom: 1px solid #ffffff24;
+    font-size: 18px;
+    line-height: 1.15;
+    min-width: 0;
+}
+
+.list-num {
+    color: var(--accent);
+    font-variant-numeric: tabular-nums;
+    min-width: 32px;
+}
+
+.list-row span:last-child {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+/* ============================================
+   MATCH INFORMATION
+   ============================================ */
+
+.g-info .g-body {
+    font-size: 28px;
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 30px;
+    padding: 11px 0;
+    border-bottom: 1px solid #ffffff25;
+    font-size: 22px;
+}
+
+.info-label {
+    color: #b6c4d9;
+    font-size: 18px;
+}
+
+/* ============================================
+   COMPARISON
+   ============================================ */
+
+.g-compare .g-body {
+    font-size: 23px;
+}
+
+.compare-row {
+    display: grid;
+    grid-template-columns: 1fr 180px 1fr;
+    align-items: center;
+    padding: 13px 0;
+    border-bottom: 1px solid #ffffff25;
+    text-align: center;
+}
+
+.compare-row strong {
+    font-size: 30px;
+    color: var(--accent);
+}
+
+.compare-row span {
+    font-size: 17px;
+    color: #cbd3df;
+}
+
+/* ============================================
+   VAR / PENALTIES
+   ============================================ */
+
+.g-var {
+    width: 650px;
+}
+
+.g-var .g-body {
+    text-align: center;
+    font-size: 48px;
+    padding: 35px;
+}
+
+.g-pen {
+    width: 760px;
+}
+
+.pen-score {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 35px;
+    font-size: 56px;
+}
+
+.pen-score span {
+    font-size: 25px;
+    max-width: 210px;
+    text-align: center;
+    overflow-wrap: anywhere;
+}
+
+.g-empty {
+    font-size: 21px;
+    color: #d7dcea;
+    font-weight: 500;
+}
+
+#connection {
+    position: absolute;
+    right: 20px;
+    bottom: 14px;
+    color: #fff9;
+    font-size: 13px;
+    display: none;
+}
+
+body.debug #connection {
+    display: block;
+}
+
+/* J-LIGA ALMATY WEATHER V2 */
+
+.weather-almaty {
+    position: absolute;
+    top: 54px;
+    right: 54px;
+    display: none;
+    align-items: center;
+    gap: 14px;
+    min-width: 280px;
+    padding: 14px 20px;
+    border-radius: 13px;
+    background: linear-gradient(
+        125deg,
+        rgba(17, 24, 47, .97),
+        rgba(34, 52, 91, .97)
+    );
+    box-shadow: 0 8px 28px rgba(0, 0, 0, .35);
+    border: 1px solid rgba(255, 255, 255, .12);
+    color: #fff;
+    z-index: 5;
+}
+
+.weather-almaty .weather-icon {
+    font-size: 39px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.weather-almaty .weather-info {
+    min-width: 0;
+}
+
+.weather-almaty .weather-city {
+    font-size: 14px;
+    font-weight: 900;
+    color: #c9f12d;
+    letter-spacing: 1px;
+}
+
+.weather-almaty .weather-description {
+    font-size: 13px;
+    color: #d7e0f0;
+    margin-top: 5px;
+    font-weight: 500;
+}
+
+.weather-almaty .weather-temperature {
+    font-size: 34px;
+    font-weight: 900;
+    margin-left: auto;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.g-event.goal {
+    width: 830px;
+    animation: jliga-goal-appear .16s
+        cubic-bezier(.2, .8, .2, 1) both;
+}
+
+.g-event.goal .g-head {
+    background: #c9f12d;
+    color: #151b38;
+    font-size: 48px;
+    letter-spacing: 3px;
+    padding: 20px 30px;
+}
+
+.g-event.goal .g-body {
+    min-height: 185px;
+    background: linear-gradient(
+        125deg,
+        #12182d,
+        #253a60
+    );
+}
+
+.g-event.goal .event-symbol {
+    font-size: 82px;
+    animation: jliga-ball-appear .16s 0s both;
+}
+
+.g-event.goal .event-player {
+    font-size: 42px;
+}
+
+.g-event.goal .event-team {
+    font-size: 25px;
+}
+
+@keyframes jliga-goal-appear {
+    from {
+        opacity: 0;
+        transform: translateX(-100px) scale(.95);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0) scale(1);
+    }
+}
+
+@keyframes jliga-ball-appear {
+    from {
+        opacity: 0;
+        transform: scale(.3) rotate(-60deg);
+    }
+
+    to {
+        opacity: 1;
+        transform: scale(1) rotate(0);
+    }
+}
+
+@keyframes jliga-score-change {
+    0% {
+        transform: scale(1);
+    }
+
+    45% {
+        transform: scale(1.25);
+        color: #c9f12d;
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+.score.jliga-changed {
+    animation: jliga-score-change .7s ease-out;
+}
+
+/* J-LIGA scoreboard logos visibility v2 */
+#scoreboard.jliga-hide-logos #homeLogo,
+#scoreboard.jliga-hide-logos #awayLogo {
+    display: none !important;
+}
+
+/* J-LIGA PREMATCH CARD V1 */
+#graphic.g-prematch {
+    left: 50%;
+    top: 50%;
+    bottom: auto;
+    width: 1140px;
+    max-height: 760px;
+    transform: translate(-50%, -50%);
+    animation: none;
+    filter: drop-shadow(0 18px 30px #0009);
+}
+#graphic.g-prematch .prematch-card {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(125deg, #10192f 0%, #182849 55%, #10192f 100%);
+    border: 2px solid #c9f12d;
+    border-radius: 22px;
+    padding: 38px 52px 48px;
+    box-shadow: inset 0 0 90px #c9f12d0b;
+}
+#graphic.g-prematch .prematch-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 40%, #ffffff07 50%, transparent 60%);
+    pointer-events: none;
+}
+#graphic.g-prematch .prematch-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 25px;
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: .5px;
+    color: #fff;
+}
+#graphic.g-prematch .prematch-competition {
+    color: #c9f12d;
+    text-align: right;
+    max-width: 430px;
+    overflow-wrap: anywhere;
+}
+#graphic.g-prematch .prematch-venue {
+    margin-top: 18px;
+    color: #c7d5e8;
+    font-size: 19px;
+    font-weight: 650;
+}
+#graphic.g-prematch .prematch-versus {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 145px minmax(0, 1fr);
+    align-items: center;
+    gap: 26px;
+    margin-top: 46px;
+}
+#graphic.g-prematch .prematch-team {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 19px;
+    min-width: 0;
+}
+#graphic.g-prematch .prematch-logo {
+    width: 168px;
+    height: 168px;
+    object-fit: contain;
+    filter: drop-shadow(0 8px 12px #0005);
+}
+#graphic.g-prematch .prematch-name {
+    font-size: 30px;
+    font-weight: 950;
+    line-height: 1.15;
+    text-align: center;
+    overflow-wrap: anywhere;
+    text-transform: uppercase;
+}
+#graphic.g-prematch .prematch-vs {
+    color: #c9f12d;
+    text-align: center;
+    font-size: 45px;
+    font-weight: 1000;
+    letter-spacing: 4px;
+}
+#graphic.g-prematch .prematch-line {
+    width: 74px;
+    height: 5px;
+    background: #c9f12d;
+    margin: 25px auto 0;
+    border-radius: 10px;
+}
+
+
+/* JLIGA_BROADCAST_GRAPHICS_REDESIGN_V1 */
+
+.jtv-card {
+    width: 920px;
+    filter: drop-shadow(0 15px 28px #0008);
+}
+
+.jtv-card .g-head {
+    padding: 17px 25px;
+    font-size: 20px;
+    font-weight: 950;
+    color: #142039;
+    background: #c9f12d;
+    border-radius: 12px 12px 0 0;
+}
+
+.jtv-card .g-body {
+    padding: 25px;
+    background:
+        radial-gradient(
+            circle at 100% 0%,
+            #34516b55,
+            transparent 45%
+        ),
+        linear-gradient(135deg,#192843,#10182d);
+    border: 1px solid #43536a;
+    border-top: 0;
+    border-radius: 0 0 12px 12px;
+}
+
+.jtv-tag {
+    color: #c9f12d;
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+}
+
+.jtv-muted {
+    color: #a8bad1;
+    font-size: 17px;
+    font-weight: 600;
+}
+
+.jtv-name {
+    font-size: 24px;
+    font-weight: 950;
+    line-height: 1.15;
+    overflow-wrap: anywhere;
+    text-align: center;
+}
+
+.jtv-logo-box {
+    width: 100px;
+    height: 100px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: auto;
+    background: #ffffff13;
+    border: 1px solid #ffffff29;
+    border-radius: 18px;
+}
+
+.jtv-logo-box img {
+    max-width: 82px;
+    max-height: 82px;
+    object-fit: contain;
+}
+
+.jtv-logo-box img[hidden] {
+    display: none !important;
+}
+
+.jtv-logo-fallback {
+    color: #c9f12d;
+    font-size: 37px;
+    font-weight: 950;
+}
+
+.jtv-match-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 20px;
+    padding: 0 0 24px;
+    border-bottom: 1px solid #ffffff25;
+}
+
+.jtv-match-meta > div {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.jtv-match-meta > div:last-child {
+    text-align: right;
+}
+
+.jtv-versus-layout {
+    display: grid;
+    grid-template-columns: 1fr 150px 1fr;
+    gap: 22px;
+    align-items: center;
+    padding: 28px 4px 18px;
+}
+
+.jtv-team {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-width: 0;
+    gap: 14px;
+}
+
+.jtv-vs {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 9px;
+    color: #c9f12d;
+}
+
+.jtv-vs strong {
+    font-size: 50px;
+    font-weight: 1000;
+    line-height: 1;
+}
+
+.jtv-vs small {
+    font-size: 13px;
+    letter-spacing: 2px;
+    font-weight: 900;
+    color: #a7b9ce;
+}
+
+.jtv-bottom {
+    margin-top: 12px;
+    padding: 16px;
+    background: #ffffff0c;
+    border: 1px solid #ffffff20;
+    border-radius: 9px;
+    color: #b9c9d9;
+    font-size: 16px;
+    text-align: center;
+}
+
+.jtv-compare-top {
+    display: grid;
+    grid-template-columns: 1fr 110px 1fr;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 22px;
+}
+
+.jtv-compare-top .jtv-logo-box {
+    width: 75px;
+    height: 75px;
+}
+
+.jtv-compare-top .jtv-logo-box img {
+    max-width: 63px;
+    max-height: 63px;
+}
+
+.jtv-compare-score {
+    color: #c9f12d;
+    text-align: center;
+    font-weight: 1000;
+    font-size: 38px;
+    white-space: nowrap;
+}
+
+.jtv-stats {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.jtv-stat {
+    display: grid;
+    grid-template-columns: 58px 1fr 58px;
+    align-items: center;
+    gap: 17px;
+}
+
+.jtv-stat-value {
+    font-size: 24px;
+    font-weight: 950;
+    text-align: center;
+}
+
+.jtv-stat-main {
+    min-width: 0;
+}
+
+.jtv-stat-title {
+    text-align: center;
+    font-size: 14px;
+    color: #c3d0e0;
+    margin-bottom: 7px;
+    letter-spacing: .5px;
+}
+
+.jtv-stat-track {
+    height: 11px;
+    width: 100%;
+    display: flex;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #ffffff20;
+}
+
+.jtv-stat-home {
+    background: #c9f12d;
+}
+
+.jtv-stat-away {
+    background: #58b4ff;
+}
+
+.jtv-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0 5px;
+    table-layout: fixed;
+    font-size: 17px;
+}
+
+.jtv-table th {
+    padding: 10px 8px;
+    color: #aabbd0;
+    font-size: 13px;
+    font-weight: 900;
+    text-align: center;
+}
+
+.jtv-table td {
+    padding: 11px 8px;
+    background: #ffffff0d;
+    text-align: center;
+    font-weight: 800;
+}
+
+.jtv-table th:nth-child(2),
+.jtv-table td:nth-child(2) {
+    text-align: left;
+    width: 39%;
+}
+
+.jtv-table tr.jtv-highlight td {
+    background: #c9f12d25;
+    border-top: 1px solid #c9f12d66;
+    border-bottom: 1px solid #c9f12d66;
+}
+
+.jtv-table td:first-child {
+    border-radius: 6px 0 0 6px;
+    color: #c9f12d;
+}
+
+.jtv-table td:last-child {
+    border-radius: 0 6px 6px 0;
+    color: #c9f12d;
+    font-size: 20px;
+}
+
+.jtv-table-team {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+}
+
+.jtv-table-team img {
+    width: 25px;
+    height: 25px;
+    object-fit: contain;
+    flex-shrink: 0;
+}
+
+.jtv-table-team span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.jtv-events {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+}
+
+.jtv-event {
+    display: grid;
+    grid-template-columns: 55px minmax(0,1fr);
+    gap: 15px;
+    align-items: center;
+    min-height: 55px;
+    padding: 11px 15px;
+    border: 1px solid #ffffff1c;
+    border-left: 4px solid #c9f12d;
+    border-radius: 8px;
+    background: #ffffff0c;
+}
+
+.jtv-event-symbol {
+    display: grid;
+    place-items: center;
+    width: 48px;
+    height: 48px;
+    background: #c9f12d19;
+    border-radius: 9px;
+    font-size: 27px;
+    color: #c9f12d;
+}
+
+.jtv-event-text {
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+}
+
+.jtv-events-footer {
+    color: #aabbd0;
+    font-size: 14px;
+    padding: 12px 2px 0;
+}
+
+.jtv-card .g-empty {
+    padding: 30px 10px;
+    text-align: center;
+}
+
+
+/* JLIGA_OFFICIAL_BRANDING_V1 */
+
+/* Официальный логотип J-LIGA */
+#scoreboard .brand::before,
+#btScoreboard.bt-jliga .bt-league::before {
+    background-image:
+        url('/static/img/jliga-broadcast-logo.webp') !important;
+    background-repeat: no-repeat !important;
+    background-position: center !important;
+    background-size: contain !important;
+}
+
+/* Эмблема в шапках эфирных карточек */
+#graphic:not(.hidden) .g-head::after {
+    background-image:
+        url('/static/img/jliga-broadcast-logo.webp'),
+        linear-gradient(
+            135deg,
+            rgba(9, 18, 39, .95),
+            rgba(27, 44, 74, .95)
+        ) !important;
+
+    background-repeat: no-repeat !important;
+    background-position:
+        left 5px center,
+        center !important;
+
+    background-size:
+        34px 34px,
+        cover !important;
+}
+
+/* Официальный логотип в событиях */
+#btEvent .bt-event-top::after {
+    background-image:
+        url('/static/img/jliga-broadcast-logo.webp'),
+        linear-gradient(
+            135deg,
+            rgba(9, 18, 39, .95),
+            rgba(27, 44, 74, .95)
+        ) !important;
+
+    background-repeat: no-repeat !important;
+    background-position:
+        left 5px center,
+        center !important;
+
+    background-size:
+        33px 33px,
+        cover !important;
+}
+
+</style>
+
+<!-- JLIGA_KIT_COLORS_2026 -->
+<style>
+.jliga-kit-shirt {
+    width: 31px;
+    height: 36px;
+    flex: 0 0 31px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 2px;
+    filter: drop-shadow(0 2px 3px #0007);
+}
+
+.jliga-kit-shirt svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+}
+
+#scoreboard .team .jliga-kit-shirt {
+    width: 33px;
+    height: 38px;
+    flex-basis: 33px;
+}
+
+#btScoreboard .bt-team .jliga-kit-shirt {
+    width: 28px;
+    height: 33px;
+    flex-basis: 28px;
+}
+</style>
+
+
+<!-- JLIGA_CLOCK_AND_CENTER_V1 -->
+<style>
+/* Центральное отображение только выбранных
+   карточек матча. Другие титры не перемещаем. */
+
+#graphic.jl-center-show {
+    left: 50%;
+    top: 50%;
+    bottom: auto;
+
+    width: max-content;
+    max-width: 1200px;
+
+    transform: translate(-50%, -50%);
+
+    transform-origin: center;
+
+    animation:
+        jl-center-appear
+        .65s
+        cubic-bezier(.15, .85, .25, 1)
+        both;
+
+    z-index: 20;
+}
+
+#graphic.jl-center-show > * {
+    max-width: 1150px;
+}
+
+@keyframes jl-center-appear {
+    from {
+        opacity: 0;
+        transform:
+            translate(-50%, -46%)
+            scale(.88);
+        filter: blur(10px);
+    }
+
+    to {
+        opacity: 1;
+        transform:
+            translate(-50%, -50%)
+            scale(1);
+        filter: blur(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #graphic.jl-center-show {
+        animation: none;
+    }
+}
+</style>
+
+</head>
+
+<body>
+
+<div id="scene">
+
+    <div
+        id="weatherAlmaty"
+        class="weather-almaty"
+        aria-label="Погода в Алматы"
+    >
+        <div
+            id="weatherIcon"
+            class="weather-icon"
+        >☁</div>
+
+        <div class="weather-info">
+            <div class="weather-city">
+                АЛМАТЫ
+            </div>
+
+            <div
+                id="weatherDescription"
+                class="weather-description"
+            >
+                Загрузка погоды...
+            </div>
+        </div>
+
+        <div
+            id="weatherTemperature"
+            class="weather-temperature"
+        >
+            —°
+        </div>
+    </div>
+
+
+    <!-- SCOREBOARD -->
+
+    <div id="scoreboard" class="scoreboard hidden">
+
+        <div class="brand">
+            J-LIGA
+        </div>
+
+        <div class="team">
+            <img id="homeLogo" alt="">
+            <span id="home">HOME</span>
+        </div>
+
+        <div class="score">
+            <span id="homeScore">0</span>
+            &nbsp;:&nbsp;
+            <span id="awayScore">0</span>
+        </div>
+
+        <div class="team">
+            <img id="awayLogo" alt="">
+            <span id="away">AWAY</span>
+        </div>
+
+        <div id="clock" class="clock">
+            00:00
+        </div>
+
+        <div id="phase" class="phase"></div>
+
+    </div>
+
+
+<!-- JLIGA_LOWER_BAR_2026_V1 -->
+<div
+    id="jlLowerBar"
+    class="jl-lower hidden"
+    aria-label="Нижнее табло J-LIGA"
+>
+    <div class="jl-lower-brand">
+        J-LIGA
+    </div>
+
+    <div class="jl-lower-team jl-lower-home">
+        <img id="jlLowerHomeLogo" alt="">
+        <span id="jlLowerHome">HOME</span>
+    </div>
+
+    <div class="jl-lower-center">
+        <div
+            class="jl-lower-phase"
+            id="jlLowerPhase"
+        ></div>
+
+        <div class="jl-lower-score">
+            <span id="jlLowerHS">0</span>
+            <b>:</b>
+            <span id="jlLowerAS">0</span>
+        </div>
+    </div>
+
+    <div class="jl-lower-team jl-lower-away">
+        <span id="jlLowerAway">AWAY</span>
+        <img id="jlLowerAwayLogo" alt="">
+    </div>
+
+    <div
+        class="jl-lower-clock"
+        id="jlLowerClock"
+    >
+        00:00
+    </div>
+</div>
+
+    <!-- ACTIVE GRAPHIC -->
+
+    <div
+        id="graphic"
+        class="graphic hidden"
+        aria-live="polite"
+    ></div>
+
+    <div id="connection">
+        Подключение...
+    </div>
+
+</div>
+
+<script>
+"use strict";
+
+const SESSION_ID = Number({{ session_id | tojson }});
+
+const BASE =
+    `/api/v1/broadcast/sessions/${SESSION_ID}`;
+
+const PARAMS = new URLSearchParams(
+    location.search
+);
+
+const LAYER = PARAMS.get("layer") || "all";
+
+const WITH_WS =
+    PARAMS.get("realtime") !== "0";
+
+const $ = id => document.getElementById(id);
+
+
+const PHASES = {
+    PRE_MATCH: "ДО МАТЧА",
+    FIRST_HALF: "ПЕРВЫЙ ТАЙМ",
+    HALF_TIME: "ПЕРЕРЫВ",
+    SECOND_HALF: "ВТОРОЙ ТАЙМ",
+    EXTRA_TIME_FIRST: "ДОП. ВРЕМЯ",
+    EXTRA_TIME_BREAK: "ПЕРЕРЫВ",
+    EXTRA_TIME_SECOND: "ДОП. ВРЕМЯ",
+    PENALTIES: "ПЕНАЛЬТИ",
+    FINISHED: "МАТЧ ЗАВЕРШЁН"
+};
+
+
+const EVENT_LABELS = {
+    goal: "ГОЛ",
+    penalty_goal: "ГОЛ С ПЕНАЛЬТИ",
+    own_goal: "АВТОГОЛ",
+    yellow_card: "ЖЁЛТАЯ КАРТОЧКА",
+    red_card: "КРАСНАЯ КАРТОЧКА",
+    assist: "ГОЛЕВАЯ ПЕРЕДАЧА",
+    substitution_in: "ВЫХОД НА ПОЛЕ",
+    substitution_out: "УХОД С ПОЛЯ"
+};
+
+
+let state = null;
+let snapshot = null;
+let receivedAt = 0;
+let socket = null;
+let retries = 0;
+let stopped = false;
+let loading = false;
+let lastGraphicKey = "";
+
+
+
+/* J-LIGA ALMATY WEATHER V2 */
+
+const ALMATY_WEATHER_URL =
+    "https://api.open-meteo.com/v1/forecast" +
+    "?latitude=43.238949" +
+    "&longitude=76.889709" +
+    "&current=temperature_2m,weather_code," +
+    "wind_speed_10m,relative_humidity_2m" +
+    "&timezone=Asia%2FAlmaty";
+
+const ALMATY_WEATHER_CODES = {
+    0: ["Ясно", "☀️"],
+    1: ["Преимущественно ясно", "🌤️"],
+    2: ["Переменная облачность", "⛅"],
+    3: ["Облачно", "☁️"],
+    45: ["Туман", "🌫️"],
+    48: ["Изморозь", "🌫️"],
+    51: ["Слабая морось", "🌦️"],
+    53: ["Морось", "🌦️"],
+    55: ["Сильная морось", "🌧️"],
+    56: ["Ледяная морось", "🌧️"],
+    57: ["Ледяная морось", "🌧️"],
+    61: ["Слабый дождь", "🌦️"],
+    63: ["Дождь", "🌧️"],
+    65: ["Сильный дождь", "🌧️"],
+    66: ["Ледяной дождь", "🌧️"],
+    67: ["Ледяной дождь", "🌧️"],
+    71: ["Слабый снег", "🌨️"],
+    73: ["Снег", "❄️"],
+    75: ["Сильный снег", "❄️"],
+    77: ["Снежные зёрна", "❄️"],
+    80: ["Ливень", "🌦️"],
+    81: ["Ливень", "🌧️"],
+    82: ["Сильный ливень", "🌧️"],
+    85: ["Снегопад", "🌨️"],
+    86: ["Сильный снегопад", "❄️"],
+    95: ["Гроза", "⛈️"],
+    96: ["Гроза с градом", "⛈️"],
+    99: ["Сильная гроза", "⛈️"]
+};
+
+let almatyWeatherLoading = false;
+let almatyWeatherAvailable = false;
+
+async function refreshAlmatyWeather() {
+    if (almatyWeatherLoading) {
+        return;
+    }
+
+    almatyWeatherLoading = true;
+
+    const controller = new AbortController();
+    const timeout = setTimeout(
+        () => controller.abort(),
+        10000
+    );
+
+    try {
+        const response = await fetch(
+            ALMATY_WEATHER_URL,
+            {
+                cache: "no-store",
+                signal: controller.signal
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(
+                `HTTP ${response.status}`
+            );
+        }
+
+        const data = await response.json();
+        const current = data.current;
+
+        if (
+            !current ||
+            current.temperature_2m == null
+        ) {
+            throw new Error(
+                "Нет данных о температуре"
+            );
+        }
+
+        const temperature = Number(
+            current.temperature_2m
+        );
+
+        if (!Number.isFinite(temperature)) {
+            throw new Error(
+                "Некорректная температура"
+            );
+        }
+
+        const weatherCode = Number(
+            current.weather_code
+        );
+
+        const condition =
+            ALMATY_WEATHER_CODES[weatherCode] ||
+            ["Погода", "☁️"];
+
+        const roundedTemp = Math.round(
+            temperature
+        );
+
+        const wind = Number(
+            current.wind_speed_10m
+        );
+
+        const tempText =
+            `${roundedTemp > 0 ? "+" : ""}` +
+            `${roundedTemp}°`;
+
+        const description =
+            condition[0] +
+            (
+                Number.isFinite(wind)
+                    ? ` · ${Math.round(wind)} км/ч`
+                    : ""
+            );
+
+        document.getElementById(
+            "weatherIcon"
+        ).textContent = condition[1];
+
+        document.getElementById(
+            "weatherTemperature"
+        ).textContent = tempText;
+
+        document.getElementById(
+            "weatherDescription"
+        ).textContent = description;
+
+        almatyWeatherAvailable = true;
+
+    } catch (error) {
+        console.warn(
+            "Ошибка загрузки погоды Алматы:",
+            error
+        );
+
+        if (!almatyWeatherAvailable) {
+            document.getElementById(
+                "weatherDescription"
+            ).textContent =
+                "Погода временно недоступна";
+        }
+
+    } finally {
+        clearTimeout(timeout);
+        almatyWeatherLoading = false;
+    }
+}
+
+refreshAlmatyWeather();
+
+setInterval(
+    refreshAlmatyWeather,
+    10 * 60 * 1000
+);
+
+/* ============================================
+   RESIZE
+   ============================================ */
+
+function fit() {
+    const scale = Math.min(
+        innerWidth / 1920,
+        innerHeight / 1080
+    );
+
+    $("scene").style.transform =
+        `scale(${scale})`;
+}
+
+addEventListener("resize", fit);
+fit();
+
+if (PARAMS.has("debug")) {
+    document.body.classList.add("debug");
+}
+
+
+function status(message) {
+    $("connection").textContent = message;
+}
+
+
+/* ============================================
+   HELPERS
+   ============================================ */
+
+function safeImage(img, url) {
+    try {
+        if (!url) {
+            throw new Error();
+        }
+
+        const u = new URL(url, location.href);
+
+        if (
+            !["https:", "http:"].includes(
+                u.protocol
+            )
+        ) {
+            throw new Error();
+        }
+
+        img.src = u.href;
+        img.style.display = "";
+
+    } catch {
+        img.removeAttribute("src");
+        img.style.display = "none";
+    }
+}
+
+
+function formatClock(ms) {
+    const n = Math.floor(
+        Math.max(0, ms) / 1000
+    );
+
+    return (
+        String(Math.floor(n / 60)).padStart(2, "0") +
+        ":" +
+        String(n % 60).padStart(2, "0")
+    );
+}
+
+
+function currentMs() {
+    if (!state) return 0;
+
+    return Math.min(
+        180 * 60 * 1000,
+        Number(
+            state.current_elapsed_ms ??
+            state.elapsed_ms ??
+            0
+        ) +
+        (
+            state.clock_running
+                ? Math.max(
+                    0,
+                    performance.now() - receivedAt
+                )
+                : 0
+        )
+    );
+}
+
+
+function tick() {
+    if (state) {
+        $("clock").textContent = formatClock(
+            currentMs()
+        );
+    }
+}
+
+
+function node(tag, cls, text) {
+    const element = document.createElement(tag);
+
+    if (cls) {
+        element.className = cls;
+    }
+
+    if (text !== undefined) {
+        element.textContent = String(text);
+    }
+
+    return element;
+}
+
+
+function add(parent, tag, cls, text) {
+    const element = node(
+        tag,
+        cls,
+        text
+    );
+
+    parent.append(element);
+
+    return element;
+}
+
+
+function panel(kind, heading) {
+    const outer = $("graphic");
+
+    outer.className = `graphic ${kind}`;
+
+    outer.replaceChildren();
+
+    add(
+        outer,
+        "div",
+        "g-head",
+        heading
+    );
+
+    return add(
+        outer,
+        "div",
+        "g-body"
+    );
+}
+
+
+function empty(body, text) {
+    add(body, "div", "g-empty", text);
+}
+
+
+function number(value) {
+    return Number.isFinite(Number(value))
+        ? String(value)
+        : "0";
+}
+
+
+function team(side) {
+    return snapshot?.teams?.[side] || {
+        name: side.toUpperCase(),
+        short_name: side.toUpperCase(),
+        players: []
+    };
+}
+
+
+function line(body, label, value) {
+    const row = add(
+        body,
+        "div",
+        "info-row"
+    );
+
+    add(
+        row,
+        "span",
+        "info-label",
+        label
+    );
+
+    add(
+        row,
+        "strong",
+        "",
+        value || "—"
+    );
+}
+
+
+function dateText(raw) {
+    if (!raw) return "Не указана";
+
+    const date = new Date(raw);
+
+    if (Number.isNaN(date.getTime())) {
+        return String(raw);
+    }
+
+    return new Intl.DateTimeFormat(
+        "ru-RU",
+        {
+            day: "numeric",
+            month: "long",
+            hour: "2-digit",
+            minute: "2-digit",
+            timeZone: "Asia/Almaty"
+        }
+    ).format(date);
+}
+
+
+/* ============================================
+   SCOREBOARD
+   ============================================ */
+
+// JLIGA_FULL_NAMES_LEFT_LOGO_V1
+function displayScoreboard() {
+    if (!state) return;
+
+    // Закрепляем видимость логотипов при каждом обновлении.
+    $("scoreboard").classList.toggle(
+        "jliga-hide-logos",
+        state.display_show_logos === false
+    );
+
+    $("scoreboard").classList.toggle(
+        "hidden",
+        state.scoreboard_visible === false ||
+        LAYER === "graphic" ||
+        (
+            PARAMS.get("onair") === "1" &&
+            !state.is_active
+        )
+    );
+
+    $("home").textContent =
+        state.display_home_name ||
+        state.home_team_name ||
+        team("home").name ||
+        state.home_team_name ||
+        state.home_team_short_name ||
+        team("home").short_name ||
+        "HOME";
+
+    $("away").textContent =
+        state.display_away_name ||
+        state.away_team_name ||
+        team("away").name ||
+        state.away_team_name ||
+        state.away_team_short_name ||
+        team("away").short_name ||
+        "AWAY";
+
+    $("homeScore").textContent =
+        number(state.home_score);
+
+    $("awayScore").textContent =
+        number(state.away_score);
+
+    safeImage(
+        $("homeLogo"),
+        state.home_team_logo_url ||
+        team("home").logo_url
+    );
+
+    safeImage(
+        $("awayLogo"),
+        state.away_team_logo_url ||
+        team("away").logo_url
+    );
+
+    if (state.display_show_logos === false) {
+        $("homeLogo").style.display = "none";
+        $("awayLogo").style.display = "none";
+    }
+
+    const added = Number(
+        state.added_time_minutes
+    ) || 0;
+
+    const phaseElement = $("phase");
+
+    if (phaseElement) {
+        phaseElement.textContent =
+            (
+                PHASES[state.phase] ||
+                state.phase ||
+                "ДО МАТЧА"
+            ) +
+            (
+                added > 0
+                    ? ` · +${added}′`
+                    : ""
+            );
+    }
+
+    tick();
+}
+
+
+/* ============================================
+   GOAL / CARD / SUBSTITUTION
+   ============================================ */
+
+function eventGraphic(type, payload) {
+    const labels = {
+        GOAL: "ГОЛ",
+        YELLOW_CARD: "ЖЁЛТАЯ КАРТОЧКА",
+        RED_CARD: "КРАСНАЯ КАРТОЧКА",
+        SUBSTITUTION: "ЗАМЕНА"
+    };
+
+    const cls =
+        type === "GOAL"
+            ? "goal"
+            : type === "YELLOW_CARD"
+                ? "yellow"
+                : type === "RED_CARD"
+                    ? "red"
+                    : "";
+
+    const body = panel(
+        `g-event ${cls}`,
+        payload.text || labels[type]
+    );
+
+    add(
+        body,
+        "span",
+        "event-symbol",
+        {
+            GOAL: "⚽",
+            YELLOW_CARD: "🟨",
+            RED_CARD: "🟥",
+            SUBSTITUTION: "⇄"
+        }[type]
+    );
+
+    const info = add(
+        body,
+        "div"
+    );
+
+    add(
+        info,
+        "div",
+        "event-player",
+        payload.player_name ||
+        payload.player_in ||
+        "СОБЫТИЕ МАТЧА"
+    );
+
+    if (payload.player_out) {
+        add(
+            info,
+            "div",
+            "g-sub",
+            `Вместо: ${payload.player_out}`
+        );
+    }
+
+    if (payload.team_name) {
+        add(
+            info,
+            "div",
+            "event-team",
+            payload.team_name
+        );
+    }
+
+    if (
+        payload.minute !== undefined &&
+        payload.minute !== null
+    ) {
+        add(
+            body,
+            "div",
+            "event-minute",
+            `${payload.minute}′`
+        );
+    }
+}
+
+
+/* ============================================
+   LOWER THIRD
+   ============================================ */
+
+function lowerThird(payload) {
+    const body = panel(
+        "g-lower",
+        payload.title || "ТИТР"
+    );
+
+    add(
+        body,
+        "div",
+        "",
+        payload.subtitle || ""
+    );
+}
+
+
+/* ============================================
+   ROSTER / BENCH
+   ============================================ */
+
+function showRoster(payload, kind) {
+    const side =
+        payload.side === "away"
+            ? "away"
+            : "home";
+
+    const currentTeam = team(side);
+
+    const rows =
+        Array.isArray(payload.lines) &&
+        payload.lines.length
+            ? payload.lines
+            : currentTeam.players.map(
+                player =>
+                    `№ ${player.number ?? "—"}  ${player.name}`
+            );
+
+    const title =
+        kind === "BENCH"
+            ? "ЗАЯВКА КОМАНДЫ"
+            : "ЗАЯВКА НА ТУРНИР";
+
+    const body = panel(
+        "g-list",
+        `${title} · ${payload.team_name || currentTeam.name}`
+    );
+
+    if (!rows.length) {
+        empty(
+            body,
+            "Нет игроков в активной заявке"
+        );
+        return;
+    }
+
+    const grid = add(
+        body,
+        "div",
+        "list-grid"
+    );
+
+    const page = Math.max(
+        0,
+        Math.floor(
+            Number(payload.page) || 0
+        )
+    );
+
+    rows
+        .slice(
+            page * 22,
+            (page + 1) * 22
+        )
+        .forEach(row => {
+            const item = add(
+                grid,
+                "div",
+                "list-row"
+            );
+
+            if (typeof row === "string") {
+                add(
+                    item,
+                    "span",
+                    "",
+                    row
+                );
+
+            } else {
+                add(
+                    item,
+                    "span",
+                    "list-num",
+                    row.number ?? "—"
+                );
+
+                add(
+                    item,
+                    "span",
+                    "",
+                    row.name || "Игрок"
+                );
+            }
+        });
+
+    add(
+        body,
+        "div",
+        "g-foot",
+        `Заявлено игроков: ${rows.length}` +
+        (
+            rows.length > 22
+                ? ` · страница ${page + 1}/${Math.ceil(rows.length / 22)}`
+                : ""
+        )
+    );
+}
+
+
+/* ============================================
+   STANDINGS
+   ============================================ */
+
+
+// J-LIGA TV helpers for match, standings and events.
+
+function jtvTeamName(side) {
+    const custom = state?.[`display_${side}_name`];
+
+    return (
+        custom ||
+        team(side).name ||
+        state?.[`${side}_team_name`] ||
+        side.toUpperCase()
+    );
+}
+
+function jtvTeamLogo(side) {
+    return (
+        state?.[`${side}_team_logo_url`] ||
+        team(side).logo_url ||
+        ""
+    );
+}
+
+function jtvLogo(parent, rawUrl) {
+    const box = add(parent, "div", "jtv-logo-box");
+
+    if (
+        state?.display_show_logos === false ||
+        !rawUrl
+    ) {
+        add(box, "span", "jtv-logo-fallback", "⚽");
+        return;
+    }
+
+    const image = add(box, "img");
+
+    image.alt = "Эмблема команды";
+
+    image.onerror = () => {
+        image.hidden = true;
+
+        if (!box.querySelector(".jtv-logo-fallback")) {
+            add(box, "span", "jtv-logo-fallback", "⚽");
+        }
+    };
+
+    try {
+        const url = new URL(
+            String(rawUrl),
+            location.href
+        );
+
+        if (!["http:", "https:"].includes(url.protocol)) {
+            throw new Error("Invalid image protocol");
+        }
+
+        image.src = url.href;
+    } catch {
+        image.onerror();
+    }
+}
+
+function jtvTeamCard(parent, side) {
+    const section = add(parent, "div", "jtv-team");
+
+    jtvLogo(section, jtvTeamLogo(side));
+
+    add(
+        section,
+        "div",
+        "jtv-name",
+        jtvTeamName(side)
+    );
+
+    return section;
+}
+
+function jtvNumber(value) {
+    const number = Number(value);
+    return Number.isFinite(number) ? number : 0;
+}
+
+
+function standingsGraphic() {
+    const match = snapshot?.match || {};
+
+    const body = panel(
+        "jtv-card jtv-standings-card",
+        "J-LIGA · ТУРНИРНАЯ ТАБЛИЦА"
+    );
+
+    add(
+        body,
+        "div",
+        "jtv-tag",
+        match.tournament_short_name ||
+        match.tournament ||
+        "J-LIGA"
+    );
+
+    const rows = snapshot?.standings || [];
+
+    if (!rows.length) {
+        empty(
+            body,
+            "Турнирная таблица ещё не рассчитана"
+        );
+        return;
+    }
+
+    const table = add(
+        body,
+        "table",
+        "jtv-table"
+    );
+
+    const thead = add(table, "thead");
+    const heading = add(thead, "tr");
+
+    for (const value of [
+        "#", "КОМАНДА", "И", "В", "Н", "П", "М", "О"
+    ]) {
+        add(heading, "th", "", value);
+    }
+
+    const tbody = add(table, "tbody");
+
+    rows.slice(0, 12).forEach((row, index) => {
+        const focused =
+            String(row.team_id) === String(team("home").id) ||
+            String(row.team_id) === String(team("away").id);
+
+        const tr = add(
+            tbody,
+            "tr",
+            focused ? "jtv-highlight" : ""
+        );
+
+        add(
+            tr,
+            "td",
+            "",
+            index + 1
+        );
+
+        const nameCell = add(tr, "td");
+
+        const teamRow = add(
+            nameCell,
+            "div",
+            "jtv-table-team"
+        );
+
+        const knownSide =
+            String(row.team_id) === String(team("home").id)
+                ? "home"
+                : String(row.team_id) === String(team("away").id)
+                    ? "away"
+                    : null;
+
+        const logoUrl =
+            row.logo_url ||
+            (knownSide ? jtvTeamLogo(knownSide) : "");
+
+        if (
+            state?.display_show_logos !== false &&
+            logoUrl
+        ) {
+            const image = add(
+                teamRow,
+                "img"
+            );
+
+            safeImage(image, logoUrl);
+        }
+
+        add(
+            teamRow,
+            "span",
+            "",
+            knownSide
+                ? jtvTeamName(knownSide)
+                : row.name || "Команда"
+        );
+
+        const values = [
+            row.played,
+            row.wins,
+            row.draws,
+            row.losses,
+            `${row.goals_for ?? 0}:${row.goals_against ?? 0}`,
+            row.points
+        ];
+
+        for (const value of values) {
+            add(
+                tr,
+                "td",
+                "",
+                value ?? 0
+            );
+        }
+    });
+
+    add(
+        body,
+        "div",
+        "jtv-bottom",
+        "Выделенные команды участвуют в текущем матче"
+    );
+}
+
+
+/* ============================================
+   COMPARISON
+   ============================================ */
+
+function comparisonGraphic() {
+    const body = panel(
+        "jtv-card jtv-comparison-card",
+        "J-LIGA · СРАВНЕНИЕ КОМАНД"
+    );
+
+    const header = add(
+        body,
+        "div",
+        "jtv-compare-top"
+    );
+
+    jtvTeamCard(header, "home");
+
+    const score = add(
+        header,
+        "div",
+        "jtv-compare-score"
+    );
+
+    score.textContent =
+        `${jtvNumber(state?.home_score)} : ` +
+        `${jtvNumber(state?.away_score)}`;
+
+    jtvTeamCard(header, "away");
+
+    const events = snapshot?.events || [];
+
+    const count = (side, types) =>
+        events.filter(event =>
+            String(event.team_id) ===
+                String(team(side).id) &&
+            types.includes(event.event_type)
+        ).length;
+
+    const stats = [
+        [
+            "ГОЛЫ",
+            jtvNumber(state?.home_score),
+            jtvNumber(state?.away_score)
+        ],
+        [
+            "ЖЁЛТЫЕ КАРТОЧКИ",
+            count("home", ["yellow_card"]),
+            count("away", ["yellow_card"])
+        ],
+        [
+            "КРАСНЫЕ КАРТОЧКИ",
+            count("home", ["red_card"]),
+            count("away", ["red_card"])
+        ],
+        [
+            "ГОЛЫ С ПЕНАЛЬТИ",
+            count("home", ["penalty_goal"]),
+            count("away", ["penalty_goal"])
+        ]
+    ];
+
+    const list = add(body, "div", "jtv-stats");
+
+    for (const [title, home, away] of stats) {
+        const row = add(list, "div", "jtv-stat");
+
+        add(
+            row,
+            "div",
+            "jtv-stat-value",
+            home
+        );
+
+        const main = add(
+            row,
+            "div",
+            "jtv-stat-main"
+        );
+
+        add(
+            main,
+            "div",
+            "jtv-stat-title",
+            title
+        );
+
+        const track = add(
+            main,
+            "div",
+            "jtv-stat-track"
+        );
+
+        const total = home + away;
+
+        const homePercent = total
+            ? (home / total) * 100
+            : 50;
+
+        const homeBar = add(
+            track,
+            "div",
+            "jtv-stat-home"
+        );
+
+        homeBar.style.width = `${homePercent}%`;
+
+        const awayBar = add(
+            track,
+            "div",
+            "jtv-stat-away"
+        );
+
+        awayBar.style.width =
+            `${100 - homePercent}%`;
+
+        add(
+            row,
+            "div",
+            "jtv-stat-value",
+            away
+        );
+    }
+
+    add(
+        body,
+        "div",
+        "jtv-bottom",
+        "Статистика рассчитана по зарегистрированным событиям"
+    );
+}
+
+
+/* ============================================
+   MATCH INFORMATION / EVENTS
+   ============================================ */
+
+/* J-LIGA PREMATCH CARD RENDER V1 */
+function matchInfo(payload) {
+    // Сохраняем работу кнопки «События матча».
+    if (
+        Array.isArray(payload.lines) &&
+        payload.lines.length
+    ) {
+        const body = panel(
+            "jtv-card jtv-events-card",
+            payload.heading || "СОБЫТИЯ МАТЧА"
+        );
+
+        const events = add(body, "div", "jtv-events");
+
+        for (const raw of payload.lines.slice(0, 12)) {
+            const value = String(raw);
+
+            let symbol = "⚽";
+
+            if (/ж[её]лт|yellow/i.test(value)) {
+                symbol = "🟨";
+            } else if (/красн|red/i.test(value)) {
+                symbol = "🟥";
+            } else if (/замен|substitution/i.test(value)) {
+                symbol = "🔄";
+            } else if (/гол|goal|пенальти/i.test(value)) {
+                symbol = "⚽";
+            } else {
+                symbol = "◆";
+            }
+
+            const item = add(
+                events,
+                "div",
+                "jtv-event"
+            );
+
+            add(
+                item,
+                "div",
+                "jtv-event-symbol",
+                symbol
+            );
+
+            add(
+                item,
+                "div",
+                "jtv-event-text",
+                value
+            );
+        }
+
+        add(
+            body,
+            "div",
+            "jtv-events-footer",
+            "J-LIGA · ХРОНОЛОГИЯ МАТЧА"
+        );
+
+        return;
+    }
+
+    const match = snapshot?.match || {};
+
+    const body = panel(
+        "jtv-card jtv-match-card",
+        "J-LIGA · ПРЕДСТАВЛЕНИЕ МАТЧА"
+    );
+
+    const meta = add(
+        body,
+        "div",
+        "jtv-match-meta"
+    );
+
+    const left = add(meta, "div");
+
+    add(
+        left,
+        "div",
+        "jtv-tag",
+        dateText(match.date)
+    );
+
+    add(
+        left,
+        "div",
+        "jtv-muted",
+        match.stadium || "Стадион не указан"
+    );
+
+    const right = add(meta, "div");
+
+    add(
+        right,
+        "div",
+        "jtv-tag",
+        match.tournament_short_name ||
+        match.tournament ||
+        "J-LIGA"
+    );
+
+    add(
+        right,
+        "div",
+        "jtv-muted",
+        match.round != null
+            ? `ТУР ${match.round}`
+            : "ФУТБОЛЬНЫЙ МАТЧ"
+    );
+
+    const teams = add(
+        body,
+        "div",
+        "jtv-versus-layout"
+    );
+
+    jtvTeamCard(teams, "home");
+
+    const center = add(teams, "div", "jtv-vs");
+
+    add(center, "strong", "", "VS");
+    add(center, "small", "", "MATCH DAY");
+
+    jtvTeamCard(teams, "away");
+
+    add(
+        body,
+        "div",
+        "jtv-bottom",
+        match.group
+            ? `ГРУППА ${match.group} · J-LIGA`
+            : "J-LIGA · ОФИЦИАЛЬНАЯ ИНФОРМАЦИЯ О МАТЧЕ"
+    );
+}
+
+
+/* ============================================
+   PENALTY SHOOTOUT
+   ============================================ */
+
+function penaltiesGraphic() {
+    const body = panel(
+        "g-pen",
+        "СЕРИЯ ПЕНАЛЬТИ"
+    );
+
+    const match = snapshot?.match || {};
+
+    if (
+        match.home_penalty === null ||
+        match.home_penalty === undefined ||
+        match.away_penalty === null ||
+        match.away_penalty === undefined
+    ) {
+        empty(
+            body,
+            "Счёт серии пенальти пока не внесён в матч"
+        );
+
+        return;
+    }
+
+    const score = add(
+        body,
+        "div",
+        "pen-score"
+    );
+
+    add(
+        score,
+        "span",
+        "",
+        team("home").short_name
+    );
+
+    add(
+        score,
+        "strong",
+        "",
+        `${match.home_penalty} : ${match.away_penalty}`
+    );
+
+    add(
+        score,
+        "span",
+        "",
+        team("away").short_name
+    );
+}
+
+
+/* ============================================
+   COACH
+   ============================================ */
+
+function coachGraphic(payload) {
+    const currentTeam = team(
+        payload.side === "away"
+            ? "away"
+            : "home"
+    );
+
+    const body = panel(
+        "g-lower",
+        `ТРЕНЕР · ${currentTeam.name}`
+    );
+
+    add(
+        body,
+        "div",
+        "",
+        payload.coach_name ||
+        currentTeam.coach_name ||
+        "Тренер не указан"
+    );
+}
+
+
+/* ============================================
+   VAR / GENERIC GRAPHICS
+   ============================================ */
+
+function genericGraphic(type, payload) {
+    const labels = {
+        VAR: "VAR",
+        PENALTIES: "ПЕНАЛЬТИ",
+        SUBSTITUTION: "ЗАМЕНА",
+        COACH: "ТРЕНЕР",
+        MATCH_INFO: "МАТЧ"
+    };
+
+    const body = panel(
+        type === "VAR"
+            ? "g-var"
+            : "g-info",
+        labels[type] || type
+    );
+
+    const lines =
+        Array.isArray(payload.lines)
+            ? payload.lines
+            : [];
+
+    if (lines.length) {
+        lines.slice(0, 15).forEach(value => {
+            add(
+                body,
+                "div",
+                "list-row",
+                value
+            );
+        });
+
+    } else {
+        add(
+            body,
+            "div",
+            "",
+            payload.text ||
+            "Нет данных для этой графики"
+        );
+    }
+}
+
+
+/* ============================================
+   SELECT ACTIVE GRAPHIC
+   ============================================ */
+
+function renderGraphic() {
+    const outer = $("graphic");
+    const weather = $("weatherAlmaty");
+    const weatherActive = Boolean(
+        state &&
+        state.active_graphic === "MATCH_INFO" &&
+        state.graphic_payload?.template === "J_LIGA_ALMATY_WEATHER_V1" &&
+        LAYER !== "scoreboard" &&
+        !(PARAMS.get("onair") === "1" && !state.is_active)
+    );
+    if (weather) weather.style.display = weatherActive ? "flex" : "none";
+    if (weatherActive) {
+        outer.className = "graphic hidden";
+        lastGraphicKey = "";
+        return;
+    }
+
+    if (
+        !state ||
+        LAYER === "scoreboard" ||
+        state.active_graphic === "NONE" ||
+        !state.active_graphic ||
+        (
+            PARAMS.get("onair") === "1" &&
+            !state.is_active
+        )
+    ) {
+        outer.className = "graphic hidden";
+        lastGraphicKey = "";
+
+        return;
+    }
+
+    const type = String(
+        state.active_graphic
+    );
+
+    const payload =
+        state.graphic_payload || {};
+
+    // Изменение данных БД тоже вызывает
+    // обновление активного шаблона.
+    const dataKey =
+        type === "MATCH_INFO"
+            ? [snapshot?.match, snapshot?.teams, state?.display_home_name, state?.display_away_name, state?.display_show_logos]
+            : type === "STANDINGS"
+            ? snapshot?.standings
+            : ["LINEUP", "BENCH", "COACH"].includes(type)
+                ? snapshot?.teams
+                : type === "COMPARISON"
+                    ? snapshot?.events
+                    : type === "PENALTIES"
+                        ? snapshot?.match
+                        : null;
+
+    const key =
+        `${state.revision}:${type}:` +
+        `${JSON.stringify(payload)}:` +
+        JSON.stringify(dataKey);
+
+    if (key === lastGraphicKey) {
+        return;
+    }
+
+    lastGraphicKey = key;
+
+    if (
+        [
+            "GOAL",
+            "YELLOW_CARD",
+            "RED_CARD",
+            "SUBSTITUTION"
+        ].includes(type)
+    ) {
+        eventGraphic(
+            type,
+            payload
+        );
+
+    } else if (type === "LOWER_THIRD") {
+        lowerThird(payload);
+
+    } else if (
+        type === "LINEUP" ||
+        type === "BENCH"
+    ) {
+        showRoster(
+            payload,
+            type
+        );
+
+    } else if (type === "STANDINGS") {
+        standingsGraphic();
+
+    } else if (type === "COMPARISON") {
+        comparisonGraphic();
+
+    } else if (type === "MATCH_INFO") {
+        matchInfo(payload);
+
+    } else if (type === "PENALTIES") {
+        penaltiesGraphic();
+
+    } else if (type === "COACH") {
+        coachGraphic(payload);
+
+    } else {
+        genericGraphic(
+            type,
+            payload
+        );
+    }
+
+
+    // JLIGA_CLOCK_AND_CENTER_V1
+
+    const centerButton = String(
+        payload.__jliga_button || ""
+    ).toLowerCase();
+
+    const centered = [
+        "match",
+        "comparison",
+        "standings",
+        "events"
+    ].includes(centerButton) || (
+        !centerButton &&
+        [
+            "MATCH_INFO",
+            "COMPARISON",
+            "STANDINGS"
+        ].includes(type)
+    );
+
+    outer.classList.remove("jl-center-show");
+
+    if (centered) {
+        // Повторно запускаем анимацию
+        // при переключении карточек.
+        void outer.offsetWidth;
+
+        outer.classList.add("jl-center-show");
+    }
+
+
+    // JLIGA_SELECTIVE_ANIMATIONS_V1
+    // По центру только четыре карточки раздела
+    // "Матч и турнир". Остальные графики не переносим.
+
+    const buttonKey = String(
+        payload.__jliga_button || ""
+    ).toLowerCase();
+
+    const centerButtons = new Set([
+        "match",
+        "comparison",
+        "standings",
+        "events"
+    ]);
+
+    const isCenterGraphic = centerButtons.has(buttonKey);
+
+    const isSpecialEvent = [
+        "GOAL",
+        "YELLOW_CARD",
+        "RED_CARD",
+        "SUBSTITUTION"
+    ].includes(type);
+
+    outer.classList.remove(
+        "jl-center-four",
+        "jl-other-graphic",
+        "jl-special-event",
+        "jl-center-show",
+        "jl-tv-centered"
+    );
+
+    if (isSpecialEvent) {
+        outer.classList.add("jl-special-event");
+    } else if (isCenterGraphic) {
+        outer.classList.add("jl-center-four");
+    } else {
+        outer.classList.add("jl-other-graphic");
+    }
+
+    // Сбрасываем старую анимацию,
+    // чтобы новая запускалась сразу.
+    void outer.offsetWidth;
+
+
+    outer.classList.remove("hidden");
+}
+
+
+/* ============================================
+   STATE SYNC
+   ============================================ */
+
+function applyState(next) {
+    if (
+        !next ||
+        typeof next !== "object"
+    ) {
+        return;
+    }
+
+    if (
+        state &&
+        Number(next.revision) <
+        Number(state.revision)
+    ) {
+        return;
+    }
+
+    // JLIGA_SCORE_TV_ALL_V1
+    // При одинаковой ревизии сохраняем
+    // уже полученный счёт.
+
+    if (
+        state &&
+        String(next.match_id) === String(state.match_id) &&
+        Number.isFinite(Number(next.revision)) &&
+        Number(next.revision) === Number(state.revision)
+    ) {
+        next = {
+            ...next,
+            home_score: state.home_score,
+            away_score: state.away_score
+        };
+    }
+
+    const scoreChanged =
+        state &&
+        state.match_id === next.match_id &&
+        (
+            Number(state.home_score) !==
+            Number(next.home_score) ||
+            Number(state.away_score) !==
+            Number(next.away_score)
+        );
+
+    if (state) {
+        next = {
+            ...next,
+
+            display_home_name:
+                next.display_home_name ??
+                state.display_home_name,
+
+            display_away_name:
+                next.display_away_name ??
+                state.display_away_name,
+
+            display_show_logos:
+                next.display_show_logos ??
+                state.display_show_logos
+        };
+    }
+
+    state = next;
+    receivedAt = performance.now();
+
+    if (scoreChanged) {
+        const scoreBox =
+            document.querySelector(".score");
+
+        scoreBox.classList.remove(
+            "jliga-changed"
+        );
+
+        void scoreBox.offsetWidth;
+
+        scoreBox.classList.add(
+            "jliga-changed"
+        );
+    }
+
+    displayScoreboard();
+    renderGraphic();
+}
+
+
+/* ============================================
+   HTTP DATA SYNC
+   ============================================ */
+
+async function loadSnapshot() {
+    if (loading || stopped) {
+        return;
+    }
+
+    loading = true;
+
+    try {
+        const response = await fetch(
+            `${BASE}/presentation`,
+            {
+                cache: "no-store"
+            }
+        );
+
+        if (!response.ok) {
+            throw new Error(
+                `HTTP ${response.status}`
+            );
+        }
+
+        const next = await response.json();
+
+        snapshot = next;
+
+        applyState(next.state);
+
+        displayScoreboard();
+        renderGraphic();
+
+        status("Синхронизировано");
+
+    } catch (error) {
+        status(
+            `Ожидание данных: ${error.message}`
+        );
+
+    } finally {
+        loading = false;
+    }
+}
+
+
+/* ============================================
+   WEBSOCKET
+   ============================================ */
+
+function connect() {
+    if (
+        !WITH_WS ||
+        stopped ||
+        socket
+    ) {
+        return;
+    }
+
+    const protocol =
+        location.protocol === "https:"
+            ? "wss:"
+            : "ws:";
+
+    const websocket = new WebSocket(
+        `${protocol}//${location.host}${BASE}/ws`
+    );
+
+    socket = websocket;
+
+    websocket.onopen = () => {
+        retries = 0;
+
+        status(
+            "WebSocket подключён"
+        );
+    };
+
+    websocket.onmessage = event => {
+        try {
+            const message = JSON.parse(
+                event.data
+            );
+
+            const next =
+                message.data ||
+                message.state ||
+                message;
+
+            applyState(next);
+
+            // Помимо состояния загружаем
+            // связанные данные из PostgreSQL.
+            loadSnapshot();
+
+        } catch {
+            // Неподдерживаемый WS-пакет.
+        }
+    };
+
+    websocket.onclose = event => {
+        if (socket === websocket) {
+            socket = null;
+        }
+
+        if (
+            stopped ||
+            event.code === 1008
+        ) {
+            return;
+        }
+
+        retries++;
+
+        if (retries > 4) {
+            return;
+        }
+
+        setTimeout(
+            connect,
+            Math.min(
+                15000,
+                2000 * retries
+            )
+        );
+    };
+
+    websocket.onerror = () => {
+        status(
+            "HTTP-резерв активен"
+        );
+    };
+}
+
+
+// Keep scoreboard display settings synchronized.
+
+async function refreshDisplaySettings() {
+    if (stopped) return;
+
+    try {
+        const response = await fetch(
+            `${BASE}/public`,
+            {
+                cache: "no-store"
+            }
+        );
+
+        if (!response.ok) return;
+
+        const latest = await response.json();
+
+        // JLIGA_SCORE_REFRESH_V2
+        // Синхронизируем счёт со свежим состоянием сервера.
+
+        const scoreChanged = state && (
+            Number(latest.home_score) !==
+                Number(state.home_score) ||
+            Number(latest.away_score) !==
+                Number(state.away_score)
+        );
+
+        const revisionChanged = state && (
+            Number.isFinite(Number(latest.revision)) &&
+            Number.isFinite(Number(state.revision)) &&
+            Number(latest.revision) >
+                Number(state.revision)
+        );
+
+        if (
+            revisionChanged ||
+            (
+                scoreChanged &&
+                Number(latest.revision) >
+                    Number(state.revision)
+            )
+        ) {
+            applyState(latest);
+            return;
+        }
+
+
+        if (!state) {
+            applyState(latest);
+
+        } else {
+            state = {
+                ...state,
+
+                display_home_name:
+                    latest.display_home_name,
+
+                display_away_name:
+                    latest.display_away_name,
+
+                display_show_logos:
+                    latest.display_show_logos
+            };
+
+            displayScoreboard();
+        }
+
+    } catch (error) {
+        console.warn(
+            "Broadcast display settings:",
+            error
+        );
+    }
+}
+
+
+/* ============================================
+   START
+   ============================================ */
+
+if (
+    Number.isInteger(SESSION_ID) &&
+    SESSION_ID > 0
+) {
+    loadSnapshot();
+    refreshDisplaySettings();
+
+    setInterval(refreshDisplaySettings, 1000);
+
+    connect();
+
+    // Даже если WebSocket недоступен,
+    // OBS/vMix продолжит синхронизацию.
+    setInterval(
+        loadSnapshot,
+        3000
+    );
+
+    setInterval(
+        tick,
+        100
+    );
+
+} else {
+    status(
+        "Некорректный ID трансляции"
+    );
+}
+
+
+addEventListener("pagehide", () => {
+    stopped = true;
+
+    if (socket) {
+        socket.close();
+        socket = null;
+    }
+});
+</script>
+
+{% include "broadcast/_theme_overlay.html" %}
+
+<!-- J-LIGA STARTING LINEUPS START -->
+<script src="/static/js/jliga-starting-lineups.js"></script>
+<!-- J-LIGA STARTING LINEUPS END -->
+
+
+<!-- JLIGA_EVENTS_PAGINATION_V1 -->
+<style>
+/* Компактная телевизионная графика событий */
+
+#graphic:has(.jtv-events) {
+    max-height: 680px !important;
+}
+
+#graphic .jtv-events-card {
+    max-height: 680px;
+}
+
+#graphic .jtv-events-card .g-body {
+    padding: 16px 20px 18px !important;
+}
+
+#graphic .jtv-events {
+    display: flex;
+    flex-direction: column;
+    gap: 7px !important;
+}
+
+#graphic .jtv-event {
+    display: grid;
+    grid-template-columns: 42px minmax(0, 1fr);
+    align-items: center;
+    gap: 10px;
+
+    min-height: 49px !important;
+    padding: 5px 11px !important;
+    border-radius: 7px;
+}
+
+#graphic .jtv-event-symbol {
+    width: 36px !important;
+    height: 36px !important;
+    font-size: 20px !important;
+}
+
+#graphic .jtv-event-text {
+    font-size: 16px !important;
+    line-height: 1.2 !important;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#graphic .jtv-event.jl-page-hidden {
+    display: none !important;
+}
+
+#graphic .jl-events-pagination {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+
+    margin-top: 13px;
+    padding: 9px 12px;
+
+    background: rgba(201, 241, 45, 0.08);
+    border: 1px solid rgba(201, 241, 45, 0.25);
+    border-radius: 7px;
+
+    color: #c9f12d;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 0.5px;
+}
+
+#graphic .jtv-events-footer {
+    font-size: 12px !important;
+    padding-top: 9px !important;
+}
+</style>
+
+<script>
+(() => {
+    "use strict";
+
+    const PAGE_SIZE = 6;
+    const PAGE_DURATION = 15000;
+
+    let currentList = null;
+    let currentCount = 0;
+    let currentPage = 0;
+    let lastChange = Date.now();
+
+    function getElements() {
+        const graphic = document.getElementById("graphic");
+
+        if (!graphic) {
+            return null;
+        }
+
+        const list = graphic.querySelector(".jtv-events");
+
+        if (!list) {
+            return null;
+        }
+
+        const items = Array.from(
+            list.querySelectorAll(":scope > .jtv-event")
+        );
+
+        const body = list.parentElement;
+
+        if (!body) {
+            return null;
+        }
+
+        return {
+            list,
+            items,
+            body
+        };
+    }
+
+    function renderPage(data) {
+        const {
+            list,
+            items,
+            body
+        } = data;
+
+        const totalPages = Math.max(
+            1,
+            Math.ceil(items.length / PAGE_SIZE)
+        );
+
+        if (currentPage >= totalPages) {
+            currentPage = 0;
+        }
+
+        const first = currentPage * PAGE_SIZE;
+        const last = first + PAGE_SIZE;
+
+        items.forEach((item, index) => {
+            item.classList.toggle(
+                "jl-page-hidden",
+                index < first || index >= last
+            );
+        });
+
+        let footer = body.querySelector(
+            ".jl-events-pagination"
+        );
+
+        if (!footer) {
+            footer = document.createElement("div");
+            footer.className = "jl-events-pagination";
+
+            const title = document.createElement("span");
+            title.textContent = "J-LIGA · СОБЫТИЯ";
+
+            const counter = document.createElement("span");
+            counter.className = "jl-events-counter";
+
+            footer.append(title, counter);
+
+            const existingFooter = body.querySelector(
+                ".jtv-events-footer"
+            );
+
+            if (existingFooter) {
+                body.insertBefore(
+                    footer,
+                    existingFooter
+                );
+            } else {
+                body.append(footer);
+            }
+        }
+
+        const counter = footer.querySelector(
+            ".jl-events-counter"
+        );
+
+        if (counter) {
+            counter.textContent =
+                `${currentPage + 1} / ${totalPages}`;
+        }
+
+        footer.style.display =
+            totalPages > 1 ? "flex" : "none";
+    }
+
+    function update() {
+        const data = getElements();
+
+        if (!data) {
+            currentList = null;
+            currentCount = 0;
+            currentPage = 0;
+            return;
+        }
+
+        const changed =
+            data.list !== currentList ||
+            data.items.length !== currentCount;
+
+        if (changed) {
+            currentList = data.list;
+            currentCount = data.items.length;
+            currentPage = 0;
+            lastChange = Date.now();
+        }
+
+        const totalPages = Math.max(
+            1,
+            Math.ceil(data.items.length / PAGE_SIZE)
+        );
+
+        if (
+            totalPages > 1 &&
+            Date.now() - lastChange >= PAGE_DURATION
+        ) {
+            currentPage = (
+                currentPage + 1
+            ) % totalPages;
+
+            lastChange = Date.now();
+        }
+
+        renderPage(data);
+    }
+
+    setInterval(update, 250);
+
+    update();
+
+    console.info(
+        "J-LIGA: события разбиты на страницы"
+    );
+})();
+</script>
+
+
+<!-- JLIGA_KIT_COLORS_2026 -->
+<script>
+(() => {
+    'use strict';
+
+    const id = Number({{ session_id | tojson }});
+
+    if (!Number.isInteger(id) || id < 1) {
+        return;
+    }
+
+    const endpoint =
+        `/api/v1/broadcast/sessions/${id}/public`;
+
+    let busy = false;
+
+    const fallback = {
+        home: '#2563eb',
+        away: '#ef4444'
+    };
+
+    const color = (value, defaultValue) =>
+        /^#[0-9a-f]{6}$/i.test(value || '')
+            ? value
+            : defaultValue;
+
+    function place(container, side, kitColor) {
+        if (!container) return;
+
+        let icon = container.querySelector(
+            '[data-jliga-shirt="' + side + '"]'
+        );
+
+        if (!icon) {
+            icon = document.createElement('span');
+
+            icon.className = 'jliga-kit-shirt';
+            icon.dataset.jligaShirt = side;
+
+            icon.setAttribute('aria-hidden', 'true');
+
+            icon.innerHTML = `
+                <svg
+                    viewBox="0 0 42 46"
+                    xmlns="http://www.w3.org/2000/svg"
+                >
+                    <path
+                        class="kit-body"
+                        d="M11 3 16 1h10l5 2 10 9-7 12-5-4v24H13V20l-5 4L1 12Z"
+                        stroke="rgba(255,255,255,.55)"
+                        stroke-width="1.1"
+                        stroke-linejoin="round"
+                    />
+                    <path
+                        d="M16 1 Q21 11 26 1"
+                        fill="none"
+                        stroke="rgba(0,0,0,.45)"
+                        stroke-width="3"
+                    />
+                    <path
+                        d="M14 25v16M28 25v16"
+                        stroke="rgba(0,0,0,.12)"
+                        stroke-width="2"
+                    />
+                </svg>
+            `;
+
+            const name = container.querySelector(
+                side === 'home'
+                    ? '#home, [data-bt="home-name"]'
+                    : '#away, [data-bt="away-name"]'
+            );
+
+            if (name) {
+                name.before(icon);
+            } else {
+                container.appendChild(icon);
+            }
+        }
+
+        const path = icon.querySelector('.kit-body');
+
+        if (path) {
+            path.setAttribute('fill', kitColor);
+        }
+    }
+
+    function draw(homeColor, awayColor) {
+        const originalHome =
+            document.getElementById('homeLogo')
+                ?.closest('.team');
+
+        const originalAway =
+            document.getElementById('awayLogo')
+                ?.closest('.team');
+
+        place(originalHome, 'home', homeColor);
+        place(originalAway, 'away', awayColor);
+
+        const themed = document.getElementById(
+            'btScoreboard'
+        );
+
+        if (themed) {
+            place(
+                themed.querySelector(
+                    '[data-bt="home-name"]'
+                )?.closest('.bt-team'),
+                'home',
+                homeColor
+            );
+
+            place(
+                themed.querySelector(
+                    '[data-bt="away-name"]'
+                )?.closest('.bt-team'),
+                'away',
+                awayColor
+            );
+        }
+    }
+
+    async function sync() {
+        if (busy) return;
+
+        busy = true;
+
+        try {
+            const response = await fetch(
+                endpoint,
+                {cache: 'no-store'}
+            );
+
+            if (!response.ok) return;
+
+            const state = await response.json();
+
+            draw(
+                color(
+                    state.display_home_kit_color,
+                    fallback.home
+                ),
+                color(
+                    state.display_away_kit_color,
+                    fallback.away
+                )
+            );
+
+        } catch (error) {
+            console.debug('J-LIGA kit:', error);
+
+        } finally {
+            busy = false;
+        }
+    }
+
+    sync();
+
+    setInterval(sync, 1500);
+})();
+</script>
+
+
+<!-- JLIGA_CLEAN_FOOTNOTES_REAL_LOGO_V1 -->
+<style id="jliga-clean-footnotes-real-logo">
+
+/* Убираем пояснительные сноски. */
+
+#scene #graphic .jtv-bottom,
+#scene #graphic .jtv-events-footer,
+#scene #graphic .g-foot,
+#scene #graphic .jtv-vs small,
+#scene #graphic .jtv-events-card .jtv-bottom {
+    display: none !important;
+}
+
+/* У пагинации событий сохраняем счётчик. */
+
+#scene #graphic .jl-events-pagination > span:first-child {
+    display: none !important;
+}
+
+/* Оригинальное табло J-LIGA. */
+
+#scene #scoreboard .brand {
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px;
+    padding: 0 7px;
+}
+
+#scene #scoreboard .brand::before {
+    content: "" !important;
+    display: block !important;
+    width: 31px !important;
+    height: 38px !important;
+    flex: 0 0 31px !important;
+
+    background:
+        url('/static/img/jliga-broadcast-logo.webp')
+        center / contain no-repeat !important;
+}
+
+/* Логотип в информационных карточках. */
+
+#scene #graphic:not(.hidden) .g-head {
+    position: relative !important;
+    padding-right: 125px !important;
+}
+
+#scene #graphic:not(.hidden) .g-head::after {
+    content: "J-LIGA" !important;
+
+    position: absolute !important;
+    right: 12px !important;
+    top: 50% !important;
+
+    transform: translateY(-50%) !important;
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+
+    box-sizing: border-box !important;
+
+    width: 105px !important;
+    height: 43px !important;
+
+    padding: 0 7px 0 42px !important;
+
+    border-radius: 8px !important;
+
+    background:
+        url('/static/img/jliga-broadcast-logo.webp')
+        4px center / 38px 38px no-repeat,
+        rgba(10,20,41,.85) !important;
+
+    color: #fff !important;
+    font: 900 12px/1 Arial,sans-serif !important;
+    letter-spacing: .5px !important;
+    white-space: nowrap !important;
+
+    box-shadow: 0 2px 12px #0005;
+}
+
+/* Логотип возле табло остальных лиг. */
+
+#scene #btScoreboard:not(.bt-jliga)::after {
+    content: "" !important;
+    display: block !important;
+
+    position: absolute !important;
+    top: 5px !important;
+    right: -47px !important;
+
+    width: 40px !important;
+    height: 40px !important;
+
+    border-radius: 7px !important;
+
+    background:
+        url('/static/img/jliga-broadcast-logo.webp')
+        center / 36px 36px no-repeat,
+        rgba(15,25,46,.85) !important;
+
+    box-shadow: 0 4px 12px #0007;
+}
+
+/* Логотип в табло J-LIGA TV. */
+
+#scene #btScoreboard.bt-jliga .bt-league::before {
+    content: "" !important;
+    display: block !important;
+
+    width: 36px !important;
+    height: 37px !important;
+    flex: 0 0 36px !important;
+
+    background:
+        url('/static/img/jliga-broadcast-logo.webp')
+        center / contain no-repeat !important;
+}
+
+/* Логотип в анимациях гола, замены, карточек. */
+
+#scene #btEvent .bt-event-top {
+    position: relative !important;
+    padding-right: 110px !important;
+}
+
+#scene #btEvent .bt-event-top::after {
+    content: "J-LIGA" !important;
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-end !important;
+
+    position: absolute !important;
+    right: 10px !important;
+    top: 50% !important;
+
+    transform: translateY(-50%) !important;
+
+    box-sizing: border-box !important;
+
+    width: 102px !important;
+    height: 40px !important;
+
+    padding: 0 7px 0 41px !important;
+
+    border-radius: 7px !important;
+
+    background:
+        url('/static/img/jliga-broadcast-logo.webp')
+        4px center / 36px 36px no-repeat,
+        rgba(10,20,41,.9) !important;
+
+    color: #fff !important;
+    font: 900 12px/1 Arial,sans-serif !important;
+    letter-spacing: .5px !important;
+    white-space: nowrap !important;
+}
+
+/* Логотип рядом с погодой Алматы. */
+
+#scene .weather-almaty::before {
+    content: "";
+
+    display: block;
+
+    width: 38px;
+    height: 42px;
+    flex: 0 0 38px;
+
+    background:
+        url('/static/img/jliga-broadcast-logo.webp')
+        center / contain no-repeat;
+}
+
+</style>
+
+<!-- JLIGA_FULL_NAMES_CLEAN_V2 -->
+<style>
+
+/* JLIGA_FULL_NAMES_CLEAN_V2 */
+
+/* ======================================
+   ЛОГОТИП J-LIGA СЛЕВА
+   ====================================== */
+
+#scene #scoreboard .brand,
+#scene #btScoreboard .bt-league {
+    position: relative !important;
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    width: 78px !important;
+    min-width: 78px !important;
+    max-width: 78px !important;
+
+    flex: 0 0 78px !important;
+
+    padding: 5px !important;
+
+    background: #172743 !important;
+    color: transparent !important;
+
+    font-size: 0 !important;
+    line-height: 0 !important;
+
+    overflow: hidden !important;
+}
+
+#scene #scoreboard .brand::before,
+#scene #btScoreboard .bt-league::before {
+    content: "" !important;
+
+    display: block !important;
+
+    width: 61px !important;
+    height: 61px !important;
+
+    flex: 0 0 61px !important;
+
+    background-image:
+        url('/static/img/jliga-broadcast-logo.webp') !important;
+
+    background-position: center !important;
+    background-size: contain !important;
+    background-repeat: no-repeat !important;
+}
+
+#scene #scoreboard .brand::after,
+#scene #btScoreboard .bt-league::after,
+#scene #btScoreboard::after {
+    content: none !important;
+    display: none !important;
+}
+
+/* ======================================
+   ПОЛНЫЕ НАЗВАНИЯ КОМАНД
+   ====================================== */
+
+#scene #scoreboard .team,
+#scene #btScoreboard .bt-team {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    box-sizing: border-box !important;
+
+    flex: 0 1 auto !important;
+
+    min-width: 185px !important;
+    width: max-content !important;
+    max-width: 390px !important;
+
+    padding: 7px 13px !important;
+
+    gap: 8px !important;
+
+    overflow: visible !important;
+}
+
+#scene #scoreboard .team #home,
+#scene #scoreboard .team #away,
+#scene #btScoreboard .bt-team .bt-name {
+    display: block !important;
+
+    flex: 0 1 auto !important;
+    min-width: 0 !important;
+    width: auto !important;
+
+    max-width: 310px !important;
+
+    overflow: visible !important;
+    text-overflow: clip !important;
+
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+
+    font-size: 19px !important;
+    font-weight: 900 !important;
+    line-height: 1.12 !important;
+    letter-spacing: 0 !important;
+}
+
+/* Эмблемы и форма не должны сжиматься */
+
+#scene #scoreboard .team img,
+#scene #btScoreboard .bt-team .bt-crest,
+#scene #scoreboard .jliga-kit-shirt,
+#scene #btScoreboard .jliga-kit-shirt {
+    flex-shrink: 0 !important;
+}
+
+/* Ровная высота табло */
+
+#scene #btScoreboard .bt-bug {
+    min-height: 78px;
+    height: auto !important;
+    align-items: stretch !important;
+}
+
+#scene #btScoreboard .bt-clock {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+#scene #scoreboard .score,
+#scene #btScoreboard .bt-scoreline {
+    flex-shrink: 0 !important;
+}
+
+/* Маленький логотип справа больше не нужен */
+
+#scene #btScoreboard:not(.bt-jliga)::after {
+    display: none !important;
+    content: none !important;
+}
+
+</style>
+
+<!-- JLIGA_LOWER_BAR_2026_V1 -->
+<style>
+
+/* Скрываем верхнее табло только
+   когда включено нижнее. */
+
+body.jl-bottom-enabled #scoreboard,
+body.jl-bottom-enabled #btScoreboard {
+    display: none !important;
+}
+
+/* Основная телевизионная полоса */
+
+#scene .jl-lower {
+    position: absolute;
+    left: 70px;
+    right: 70px;
+    bottom: 62px;
+
+    height: 100px;
+
+    display: flex;
+    align-items: stretch;
+
+    z-index: 45;
+    color: #fff;
+
+    font: 900 23px/1.1 Arial, sans-serif;
+
+    filter: drop-shadow(0 11px 20px #0009);
+
+    animation:
+        jl-lower-enter
+        .5s
+        cubic-bezier(.2,.8,.2,1)
+        both;
+}
+
+#scene .jl-lower.hidden {
+    display: none !important;
+}
+
+/* Логотип J-LIGA слева */
+
+.jl-lower-brand {
+    width: 112px;
+    flex: 0 0 112px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #111c35;
+
+    font-size: 0;
+
+    border-radius: 12px 0 0 12px;
+}
+
+.jl-lower-brand::before {
+    content: "";
+
+    width: 76px;
+    height: 76px;
+
+    background:
+        url('/static/img/jliga-broadcast-logo.webp')
+        center / contain no-repeat;
+}
+
+/* Названия команд */
+
+.jl-lower-team {
+    min-width: 0;
+    flex: 1;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    gap: 19px;
+    padding: 12px 20px;
+
+    background: #1a2946;
+}
+
+.jl-lower-team span {
+    min-width: 0;
+
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    text-align: center;
+
+    font-size: clamp(16px,1.65vw,28px);
+    line-height: 1.1;
+}
+
+.jl-lower-team img {
+    width: 72px;
+    height: 72px;
+
+    object-fit: contain;
+    flex: none;
+}
+
+/* Центральный счёт */
+
+.jl-lower-center {
+    position: relative;
+
+    flex: 0 0 192px;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: #c9f12d;
+    color: #182239;
+
+    font-variant-numeric: tabular-nums;
+}
+
+.jl-lower-score {
+    font-size: 52px;
+    white-space: nowrap;
+    letter-spacing: -1px;
+}
+
+.jl-lower-score b {
+    padding: 0 7px;
+}
+
+/* Обозначение тайма */
+
+.jl-lower-phase {
+    position: absolute;
+    bottom: 100%;
+    left: 50%;
+
+    transform: translateX(-50%);
+
+    white-space: nowrap;
+
+    padding: 9px 19px;
+
+    background: #c9f12d;
+    color: #182239;
+
+    border-radius: 8px 8px 0 0;
+
+    font-size: 16px;
+    letter-spacing: .4px;
+}
+
+/* Таймер справа */
+
+.jl-lower-clock {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    width: 126px;
+    flex: 0 0 126px;
+
+    background: #233656;
+
+    font-size: 25px;
+
+    border-radius: 0 12px 12px 0;
+
+    font-variant-numeric: tabular-nums;
+}
+
+/* Плавное появление */
+
+@keyframes jl-lower-enter {
+    from {
+        opacity: 0;
+        transform: translateY(35px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Испания */
+
+body[data-jl-lower-theme="laliga"] .jl-lower-center,
+body[data-jl-lower-theme="laliga"] .jl-lower-phase {
+    background: #ff4c62;
+    color: white;
+}
+
+body[data-jl-lower-theme="laliga"] .jl-lower-team {
+    background: #f8f8fa;
+    color: #1b1c24;
+}
+
+/* Германия */
+
+body[data-jl-lower-theme="bundesliga"] .jl-lower-center,
+body[data-jl-lower-theme="bundesliga"] .jl-lower-phase {
+    background: #e7192b;
+    color: white;
+}
+
+body[data-jl-lower-theme="bundesliga"] .jl-lower-team {
+    background: #171717;
+}
+
+/* Англия */
+
+body[data-jl-lower-theme="premier"] .jl-lower-center,
+body[data-jl-lower-theme="premier"] .jl-lower-phase {
+    background: #00ff87;
+    color: #3d195b;
+}
+
+body[data-jl-lower-theme="premier"] .jl-lower-team {
+    background: #3d195b;
+}
+
+/* Еврокубки */
+
+body[data-jl-lower-theme="champions"] .jl-lower-center,
+body[data-jl-lower-theme="champions"] .jl-lower-phase {
+    background: #a9caff;
+    color: #071633;
+}
+
+body[data-jl-lower-theme="champions"] .jl-lower-team {
+    background: #071a40;
+}
+
+</style>
+
+
+
+
+<style>
+
+/* JLIGA_LOWER_BAR_FIX_V2 */
+
+/* Нижнее табло всегда находится внутри сцены OBS. */
+
+#scene #jlLowerBar {
+    position: absolute !important;
+
+    left: 70px !important;
+    right: 70px !important;
+    top: auto !important;
+    bottom: 62px !important;
+
+    width: auto !important;
+    height: 100px !important;
+
+    display: flex !important;
+    align-items: stretch !important;
+
+    opacity: 1;
+    visibility: visible;
+
+    z-index: 100 !important;
+
+    transform: none !important;
+
+    filter: drop-shadow(0 12px 22px #0009);
+
+    animation:
+        jl-bottom-fix-in
+        .55s
+        cubic-bezier(.18,.8,.2,1)
+        both;
+}
+
+#scene #jlLowerBar.hidden {
+    display: none !important;
+}
+
+/* Когда нижнее включено, верхнее скрываем. */
+
+body.jl-bottom-enabled #scene #scoreboard,
+body.jl-bottom-enabled #scene #btScoreboard {
+    display: none !important;
+    visibility: hidden !important;
+}
+
+/* Не даём предыдущим стилям обрезать названия. */
+
+#scene #jlLowerBar .jl-lower-team {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+
+    min-width: 0 !important;
+    max-width: none !important;
+    flex: 1 1 0 !important;
+
+    overflow: hidden !important;
+    gap: 16px !important;
+}
+
+#scene #jlLowerBar .jl-lower-team span {
+    display: block !important;
+
+    min-width: 0 !important;
+    max-width: none !important;
+
+    overflow: visible !important;
+    text-overflow: clip !important;
+
+    white-space: normal !important;
+    overflow-wrap: anywhere !important;
+
+    font-size: 25px !important;
+    line-height: 1.1 !important;
+
+    text-align: center !important;
+}
+
+#scene #jlLowerBar .jl-lower-team img {
+    width: 68px !important;
+    height: 68px !important;
+
+    object-fit: contain !important;
+    flex: 0 0 68px !important;
+}
+
+#scene #jlLowerBar .jl-lower-center {
+    flex: 0 0 190px !important;
+    min-width: 190px !important;
+}
+
+#scene #jlLowerBar .jl-lower-clock {
+    flex: 0 0 125px !important;
+    min-width: 125px !important;
+}
+
+@keyframes jl-bottom-fix-in {
+    from {
+        opacity: 0;
+        transform: translateY(35px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+</style>
+
+<!-- JLIGA_LOWER_BAR_FIX_V2 -->
+<script id="jliga-lower-bar-fix-v2">
+(() => {
+    "use strict";
+
+    const SESSION_ID = Number(
+        {{ session_id | tojson }}
+    );
+
+    const endpoint =
+        "/api/v1/broadcast/sessions/" +
+        SESSION_ID +
+        "/public";
+
+    const element = id =>
+        document.getElementById(id);
+
+    const scene = element("scene");
+
+    if (!scene || !Number.isInteger(SESSION_ID)) {
+        console.error(
+            "J-LIGA: сцена или сессия не найдена"
+        );
+        return;
+    }
+
+    /*
+     * Создаём нижнее табло, если его
+     * не добавил предыдущий установщик.
+     */
+
+    let bar = element("jlLowerBar");
+
+    if (!bar) {
+        bar = document.createElement("div");
+
+        bar.id = "jlLowerBar";
+        bar.className = "jl-lower hidden";
+
+        bar.innerHTML = `
+            <div class="jl-lower-brand">
+                J-LIGA
+            </div>
+
+            <div class="jl-lower-team jl-lower-home">
+                <img id="jlLowerHomeLogo" alt="">
+                <span id="jlLowerHome">HOME</span>
+            </div>
+
+            <div class="jl-lower-center">
+                <div
+                    id="jlLowerPhase"
+                    class="jl-lower-phase"
+                ></div>
+
+                <div class="jl-lower-score">
+                    <span id="jlLowerHS">0</span>
+                    <b>:</b>
+                    <span id="jlLowerAS">0</span>
+                </div>
+            </div>
+
+            <div class="jl-lower-team jl-lower-away">
+                <span id="jlLowerAway">AWAY</span>
+                <img id="jlLowerAwayLogo" alt="">
+            </div>
+
+            <div
+                id="jlLowerClock"
+                class="jl-lower-clock"
+            >
+                00:00
+            </div>
+        `;
+
+        scene.appendChild(bar);
+    }
+
+    const phases = {
+        PRE_MATCH: "ДО МАТЧА",
+        FIRST_HALF: "1 ТАЙМ",
+        HALF_TIME: "ПЕРЕРЫВ",
+        SECOND_HALF: "2 ТАЙМ",
+        EXTRA_TIME_FIRST: "1 ДОП. ТАЙМ",
+        EXTRA_TIME_BREAK: "ПЕРЕРЫВ",
+        EXTRA_TIME_SECOND: "2 ДОП. ТАЙМ",
+        PENALTIES: "ПЕНАЛЬТИ",
+        FINISHED: "МАТЧ ЗАВЕРШЁН"
+    };
+
+    const params = new URLSearchParams(
+        location.search
+    );
+
+    const layer = params.get("layer") || "all";
+
+    let latestState = null;
+    let busy = false;
+    let lastLayout = "";
+
+    function text(id, value) {
+        const node = element(id);
+
+        if (node) {
+            node.textContent = String(value ?? "");
+        }
+    }
+
+    function updateImage(id, url, visible) {
+        const img = element(id);
+
+        if (!img) return;
+
+        if (!visible || !url) {
+            img.style.display = "none";
+            return;
+        }
+
+        if (img.getAttribute("src") !== url) {
+            img.src = url;
+        }
+
+        img.style.display = "";
+    }
+
+    function render() {
+        const s = latestState;
+
+        const bottom =
+            s?.display_scoreboard_layout === "bottom";
+
+        document.body.classList.toggle(
+            "jl-bottom-enabled",
+            bottom
+        );
+
+        const visible =
+            bottom &&
+            s?.scoreboard_visible !== false &&
+            layer !== "graphic" &&
+            !(
+                params.get("onair") === "1" &&
+                !s?.is_active
+            );
+
+        bar.classList.toggle("hidden", !visible);
+
+        if (!visible) {
+            lastLayout = bottom ? "hidden" : "top";
+            return;
+        }
+
+        if (lastLayout !== "bottom") {
+            bar.style.animation = "none";
+            void bar.offsetWidth;
+            bar.style.animation = "";
+        }
+
+        lastLayout = "bottom";
+
+        const homeName = (
+            s.display_home_name ||
+            s.home_team_name ||
+            s.home_team_short_name ||
+            "HOME"
+        );
+
+        const awayName = (
+            s.display_away_name ||
+            s.away_team_name ||
+            s.away_team_short_name ||
+            "AWAY"
+        );
+
+        text("jlLowerHome", homeName);
+        text("jlLowerAway", awayName);
+
+        text(
+            "jlLowerHS",
+            Number(s.home_score ?? 0)
+        );
+
+        text(
+            "jlLowerAS",
+            Number(s.away_score ?? 0)
+        );
+
+        const added =
+            Number(s.added_time_minutes) || 0;
+
+        const phaseLabel =
+            phases[s.phase] || s.phase || "";
+
+        text(
+            "jlLowerPhase",
+            phaseLabel +
+            (
+                added > 0
+                    ? " +" + added + "′"
+                    : ""
+            )
+        );
+
+        const showLogos =
+            s.display_show_logos !== false;
+
+        updateImage(
+            "jlLowerHomeLogo",
+            s.home_team_logo_url,
+            showLogos
+        );
+
+        updateImage(
+            "jlLowerAwayLogo",
+            s.away_team_logo_url,
+            showLogos
+        );
+
+        syncClock();
+    }
+
+    /*
+     * Часы нижнего табло копируют
+     * текущее время верхнего табло,
+     * не создавая отдельный таймер.
+     */
+
+    function syncClock() {
+        const sourceClock = element("clock");
+
+        const value =
+            sourceClock?.textContent?.trim() ||
+            "00:00";
+
+        text("jlLowerClock", value);
+    }
+
+    async function refresh() {
+        if (busy) return;
+
+        busy = true;
+
+        try {
+            const response = await fetch(
+                endpoint,
+                {
+                    cache: "no-store",
+                    credentials: "same-origin"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    "HTTP " + response.status
+                );
+            }
+
+            const data = await response.json();
+
+            latestState = data;
+
+            render();
+
+        } catch (error) {
+            console.error(
+                "J-LIGA нижнее табло:",
+                error
+            );
+
+        } finally {
+            busy = false;
+        }
+    }
+
+    // Получаем режим сразу после загрузки.
+    refresh();
+
+    // Проверяем состояние сервера регулярно.
+    setInterval(refresh, 800);
+
+    // Плавно обновляем только отображение часов.
+    setInterval(syncClock, 100);
+
+})();
+</script>
+
+</body>
+</html>

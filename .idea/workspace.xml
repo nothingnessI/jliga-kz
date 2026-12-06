@@ -5,52 +5,11 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="7e289f6c-8968-49f0-ac18-b3bedd7dea2b" name="Changes" comment="">
-      <change beforePath="$PROJECT_DIR$/app/api/v1/broadcast.py.backup-20261206-003434" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/v1/broadcast.py.backup-20261206-145415" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/v1/broadcast.py.backup-20261206-150126" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/v1/pages.py.backup-20261206-011932" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/v1/pages.py.backup-20261206-012038" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/v1/pages.py.backup-20261206-012434" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/v1/pages.py.backup-20261206-095149" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/api/v1/pages.py.backup-20261206-100239" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/main.py.bak" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/static/img/jliga-broadcast-logo.webp.backup-20261206-154444" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/admin_matches.html.backup-20261206-095149" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/admin_teams.html.backup-20261206-011932" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/admin_teams.html.backup-20261206-012434" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/admin_tournament_form.html.backup-20261206-100239" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/admin_tournament_structure.html.bak" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/admin_tournaments.html.backup-20261206-095149" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/_theme_overlay.html" beforeDir="false" afterPath="$PROJECT_DIR$/app/templates/broadcast/_theme_overlay.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/_theme_overlay.html.backup-20261206-005028" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/_theme_overlay.html.backup-20261206-150907" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/_theme_overlay.html.backup-20261206-151851" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/_theme_overlay.html.backup-20261206-152559" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/_theme_overlay.html.backup-20261206-153223" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/_theme_overlay.html.backup-20261206-153739" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/_theme_overlay.html.backup-20261206-154956" beforeDir="false" />
+      <change afterPath="$PROJECT_DIR$/script.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/api/v1/broadcast.py" beforeDir="false" afterPath="$PROJECT_DIR$/app/api/v1/broadcast.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app/templates/broadcast/overlay.html" beforeDir="false" afterPath="$PROJECT_DIR$/app/templates/broadcast/overlay.html" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/overlay.html.backup-20261206-003434" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/overlay.html.backup-20261206-004150" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/overlay.html.backup-20261206-005827" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/overlay.html.backup-20261206-010712" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/overlay.html.backup-20261206-011200" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/overlay.html.backup-20261206-014413" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/overlay.html.backup-20261206-145415" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/overlay.html.backup-20261206-150126" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/overlay.html.backup-20261206-150907" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/overlay.html.backup-20261206-152559" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/overlay.html.backup-20261206-153223" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/overlay.html.backup-20261206-153739" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/overlay.html.backup-20261206-154444" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/overlay.html.backup-20261206-154956" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/studio.html.backup-20261206-003434" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/studio.html.backup-20261206-004150" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/studio.html.backup-20261206-010255" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/studio.html.backup-20261206-145415" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/studio.html.backup-20261206-150126" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/studio.html.backup-20261206-150907" beforeDir="false" />
-      <change beforePath="$PROJECT_DIR$/script.py" beforeDir="false" afterPath="$PROJECT_DIR$/script.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/app/templates/broadcast/studio.html" beforeDir="false" afterPath="$PROJECT_DIR$/app/templates/broadcast/studio.html" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -82,9 +41,9 @@
     <option name="RECENT_TEMPLATES">
       <list>
         <option value="CSS File" />
-        <option value="Python Script" />
         <option value="HTML File" />
         <option value="JavaScript File" />
+        <option value="Python Script" />
       </list>
     </option>
   </component>
@@ -93,23 +52,23 @@
   </component>
   <component name="NextEditCompletionFeaturesState">
     <decayedCancelled>
-      <entry key="MS100" value="1.5512999307959634" />
-      <entry key="MS500" value="3.7800740753729456" />
-      <entry key="S2" value="7.830271452349621" />
-      <entry key="S5" value="12.615477319790543" />
-      <entry key="S10" value="18.79878330966528" />
-      <entry key="S30" value="28.860173085824737" />
-      <entry key="S60" value="32.943763876334415" />
-      <entry key="M2" value="35.335586429047716" />
-      <entry key="M5" value="36.90243983366306" />
-      <entry key="M10" value="38.1472542684822" />
-      <entry key="M15" value="42.15408973180054" />
-      <entry key="M30" value="70.30055582614942" />
-      <entry key="H1" value="142.8600710033886" />
-      <entry key="H2" value="283.78621800092054" />
-      <entry key="H4" value="506.98980147725416" />
-      <entry key="D1" value="1644.9913368257307" />
-      <entry key="W1" value="4953.301714370723" />
+      <entry key="MS100" value="1.0020602506048524" />
+      <entry key="MS500" value="1.5908929805501266" />
+      <entry key="S2" value="2.9686224008018964" />
+      <entry key="S5" value="3.602530717726953" />
+      <entry key="S10" value="4.288865135810083" />
+      <entry key="S30" value="5.974367451508369" />
+      <entry key="S60" value="7.5535303755120715" />
+      <entry key="M2" value="12.644058719177034" />
+      <entry key="M5" value="24.987524026136732" />
+      <entry key="M10" value="33.949421662747376" />
+      <entry key="M15" value="40.6275981402194" />
+      <entry key="M30" value="69.88942985311809" />
+      <entry key="H1" value="142.06833904085198" />
+      <entry key="H2" value="282.9274258174018" />
+      <entry key="H4" value="507.01855208199515" />
+      <entry key="D1" value="1648.654404016154" />
+      <entry key="W1" value="4959.434291942429" />
     </decayedCancelled>
     <decayedSelected>
       <entry key="MS100" value="0.0" />
@@ -117,37 +76,37 @@
       <entry key="S2" value="0.0" />
       <entry key="S5" value="0.0" />
       <entry key="S10" value="0.0" />
-      <entry key="S30" value="1.6671813422911308E-240" />
-      <entry key="S60" value="2.8617930583698675E-120" />
-      <entry key="M2" value="3.777860142621736E-60" />
-      <entry key="M5" value="4.67014055902123E-24" />
-      <entry key="M10" value="5.510618871447145E-12" />
-      <entry key="M15" value="6.077756257985275E-8" />
-      <entry key="M30" value="7.464045049712495E-4" />
-      <entry key="H1" value="0.10156947059781157" />
-      <entry key="H2" value="1.3809010948344278" />
-      <entry key="H4" value="5.868999055214431" />
-      <entry key="D1" value="46.388090623846956" />
-      <entry key="W1" value="224.13058932600177" />
+      <entry key="S30" value="8.332542381368922E-244" />
+      <entry key="S60" value="6.397872350541521E-122" />
+      <entry key="M2" value="5.6486484745447844E-61" />
+      <entry key="M5" value="2.1837826985261988E-24" />
+      <entry key="M10" value="3.768253486449855E-12" />
+      <entry key="M15" value="4.7174043389937434E-8" />
+      <entry key="M30" value="6.575884301377007E-4" />
+      <entry key="H1" value="0.09533516983287918" />
+      <entry key="H2" value="1.3378503968758462" />
+      <entry key="H4" value="5.776789312886031" />
+      <entry key="D1" value="46.26581799966379" />
+      <entry key="W1" value="224.0460970602311" />
     </decayedSelected>
     <decayedShown>
-      <entry key="MS100" value="1.49845696021442" />
-      <entry key="MS500" value="3.7539631949366754" />
-      <entry key="S2" value="7.816588922822392" />
-      <entry key="S5" value="12.605036527566538" />
-      <entry key="S10" value="18.788864083629083" />
-      <entry key="S30" value="28.85384272826856" />
-      <entry key="S60" value="32.93994249162783" />
-      <entry key="M2" value="35.33347974365429" />
-      <entry key="M5" value="36.90154524797882" />
-      <entry key="M10" value="38.14678350897761" />
-      <entry key="M15" value="42.153718407529006" />
-      <entry key="M30" value="70.30087715177783" />
-      <entry key="H1" value="142.96103415402195" />
-      <entry key="H2" value="285.1661429281698" />
-      <entry key="H4" value="512.8574146811887" />
-      <entry key="D1" value="1691.3776275738855" />
-      <entry key="W1" value="5177.430833536317" />
+      <entry key="MS100" value="0.9610055333554381" />
+      <entry key="MS500" value="1.5486795986037554" />
+      <entry key="S2" value="2.9381347873025785" />
+      <entry key="S5" value="3.5871234918358237" />
+      <entry key="S10" value="4.280283168109682" />
+      <entry key="S30" value="5.971069778141042" />
+      <entry key="S60" value="7.551701162424258" />
+      <entry key="M2" value="12.642842194488571" />
+      <entry key="M5" value="24.98673712747767" />
+      <entry key="M10" value="33.94891404909088" />
+      <entry key="M15" value="40.62718580827131" />
+      <entry key="M30" value="69.88965072296821" />
+      <entry key="H1" value="142.16307395556893" />
+      <entry key="H2" value="284.2643148938878" />
+      <entry key="H4" value="512.7939695218047" />
+      <entry key="D1" value="1694.9184255847701" />
+      <entry key="W1" value="5183.478919210808" />
     </decayedShown>
   </component>
   <component name="ProblemsViewState">

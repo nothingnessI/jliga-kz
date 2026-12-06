@@ -99,6 +99,11 @@ class BroadcastDisplayUpdate(BaseModel):
     away_kit_color: str = Field(default="#ef4444", pattern=r"^#[0-9a-fA-F]{6}$")
 
 
+# JLIGA_LOWER_BAR_2026_V1
+class BroadcastLayoutUpdate(BaseModel):
+    layout: str = Field(pattern=r"^(top|bottom)$")
+
+
 def create_broadcast_router(
     get_db: Callable[..., Any],
     require_operator: Callable[..., Any],
@@ -178,6 +183,7 @@ def create_broadcast_router(
         result["display_home_kit_color"] = display.get("home_kit_color", "#2563eb")
         result["display_away_kit_color"] = display.get("away_kit_color", "#ef4444")
 
+        result["display_scoreboard_layout"] = display.get("scoreboard_layout", "top")
         return result
 
     @router.get("/matches")
@@ -458,7 +464,7 @@ def create_broadcast_router(
             session_id,
         )
 
-        display_settings[session_id] = {
+        display_settings.setdefault(session_id, {}).update({
             "home_name": data.home_name.strip(),
             "away_name": data.away_name.strip(),
             "show_logos": data.show_logos,
@@ -468,13 +474,39 @@ def create_broadcast_router(
             "extra_break_minutes": data.extra_break_minutes,
             "home_kit_color": data.home_kit_color,
             "away_kit_color": data.away_kit_color,
-        }
+        })
 
         result = await full_state(db, session)
 
         await broadcast_realtime.broadcast_state(
             session_id,
             result,
+        )
+
+        return result
+
+
+    @router.put("/sessions/{session_id}/layout")
+    async def update_scoreboard_layout(
+        session_id: int,
+        data: BroadcastLayoutUpdate,
+        db: AsyncSession = Depends(get_db),
+        operator: Any = Depends(require_operator),
+    ):
+        session = await BroadcastService.get_session(
+            db,
+            session_id
+        )
+
+        display_settings.setdefault(
+            session_id, {}
+        )["scoreboard_layout"] = data.layout
+
+        result = await full_state(db, session)
+
+        await broadcast_realtime.broadcast_state(
+            session_id,
+            result
         )
 
         return result

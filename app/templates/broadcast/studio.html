@@ -1459,6 +1459,26 @@ body {
 
                 <div class="label">Табло</div>
 
+<!-- JLIGA_LOWER_BAR_2026_V1 -->
+<div class="grid2" style="margin:9px 0 13px">
+    <button
+        class="btn"
+        type="button"
+        id="jlBottomToggle"
+    >
+        ▱ Включить нижнее табло
+    </button>
+
+    <div
+        id="jlBottomStatus"
+        class="hint"
+        style="align-self:center;margin:0"
+    >
+        Верхнее табло
+    </div>
+</div>
+
+
 
 
                 <div class="grid2">
@@ -3017,6 +3037,8 @@ function applyState(next) {
 
     $("homeName").textContent =
 
+        next.display_home_name ||
+
         next.home_team_name ||
 
         next.home_team_short_name ||
@@ -3026,6 +3048,8 @@ function applyState(next) {
 
 
     $("awayName").textContent =
+
+        next.display_away_name ||
 
         next.away_team_name ||
 
@@ -5719,6 +5743,8 @@ $("reloadRoster").onclick = async () => {
 
 window.JLigaStudio = {
 
+    applyState,
+
     api,
 
     command,
@@ -6984,6 +7010,106 @@ init();
     );
 
     refreshTimeSettings();
+})();
+</script>
+
+
+<!-- JLIGA_LOWER_BAR_2026_V1 -->
+<script>
+(() => {
+    const btn = document.getElementById(
+        "jlBottomToggle"
+    );
+
+    const status = document.getElementById(
+        "jlBottomStatus"
+    );
+
+    if (!btn) return;
+
+    let busy = false;
+
+    const base =
+        "/api/v1/broadcast/sessions/" +
+        {{ session_id | tojson }};
+
+    const studio = window.JLigaStudio;
+
+    function render() {
+        const bottom =
+            studio.getState()
+                ?.display_scoreboard_layout === "bottom";
+
+        btn.textContent = bottom
+            ? "▱ Вернуть верхнее табло"
+            : "▱ Включить нижнее табло";
+
+        status.textContent = bottom
+            ? "Нижняя плашка включена"
+            : "Верхнее табло";
+
+        btn.setAttribute(
+            "aria-pressed",
+            String(bottom)
+        );
+    }
+
+    btn.addEventListener("click", async () => {
+        if (busy) return;
+
+        busy = true;
+        btn.disabled = true;
+
+        try {
+            const current = studio.getState();
+
+            const layout =
+                current?.display_scoreboard_layout === "bottom"
+                    ? "top"
+                    : "bottom";
+
+            const result = await studio.api(
+                base + "/layout",
+                {
+                    method: "PUT",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        layout: layout
+                    })
+                }
+            );
+
+            studio.applyState(result);
+
+            render();
+
+            studio.statusMessage(
+                "Расположение табло: " +
+                (
+                    layout === "bottom"
+                        ? "нижнее"
+                        : "верхнее"
+                )
+            );
+
+        } catch (error) {
+            studio.statusMessage(
+                "Ошибка переключения табло: " +
+                error.message,
+                true
+            );
+
+        } finally {
+            busy = false;
+            btn.disabled = false;
+        }
+    });
+
+    setInterval(render, 900);
+
+    render();
 })();
 </script>
 
