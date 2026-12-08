@@ -290,12 +290,8 @@ async def home_page(request: Request, tournament_id: int = None, db: AsyncSessio
     if not latest_season:
         latest_season = str(datetime.now().year)
 
-    keywords = ["примера", "сегунда", "терсера", "региональ", "junior", "primera", "segunda", "tersera", "regional"]
-    conditions = [Tournament.name.ilike(f"%{kw}%") for kw in keywords]
-
     stmt_tournaments = select(Tournament).where(
-        Tournament.season == latest_season,
-        or_(*conditions)
+        Tournament.season == latest_season
     ).order_by(
         Tournament.sort_order.asc(),
         Tournament.name.asc()
