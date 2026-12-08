@@ -57,36 +57,62 @@ def validate_registration_players(
     identities = set()
 
     for item in players:
-        if not all(
-            (
-                item.first_name and item.first_name.strip(),
-                item.last_name and item.last_name.strip(),
-                item.birth_date,
-                item.photo_url,
-            )
-        ):
+        # JLIGA_REGISTRATION_REVIEW_FEEDBACK_V2
+
+        player_name = (
+            f"{item.last_name or ''} "
+            f"{item.first_name or ''}"
+        ).strip()
+
+        player_label = (
+            f"Игрок №{item.jersey_number or '?'} "
+            f"({player_name or 'без ФИО'})"
+        )
+
+        missing = []
+
+        if not (item.last_name or "").strip():
+            missing.append("фамилия")
+
+        if not (item.first_name or "").strip():
+            missing.append("имя")
+
+        if not item.birth_date:
+            missing.append("дата рождения")
+
+        if not item.photo_url:
+            missing.append("фотография")
+
+        if missing:
             raise HTTPException(
                 status_code=422,
                 detail=(
-                    "У одного из игроков не заполнены "
-                    "обязательные данные"
+                    f"{player_label}: не заполнены поля — "
+                    f"{', '.join(missing)}."
                 ),
             )
 
-        parse_position(item.position)
+        try:
+            parse_position(item.position)
+
+        except HTTPException as exc:
+            raise HTTPException(
+                status_code=422,
+                detail=f"{player_label}: {exc.detail}",
+            ) from exc
 
         number = item.jersey_number
 
         if number is None or not 1 <= number <= 99:
             raise HTTPException(
                 status_code=422,
-                detail="Игровые номера должны быть от 1 до 99",
+                detail=f"{player_label}: игровой номер должен быть от 1 до 99",
             )
 
         if number in numbers:
             raise HTTPException(
                 status_code=422,
-                detail=f"Игровой номер {number} повторяется",
+                detail=f"{player_label}: игровой номер {number} повторяется в заявке",
             )
 
         numbers.add(number)
@@ -95,7 +121,7 @@ def validate_registration_players(
             if item.existing_player_id in existing_ids:
                 raise HTTPException(
                     status_code=422,
-                    detail="В заявке повторяется существующий игрок",
+                    detail=f"{player_label}: игрок из базы ID {item.existing_player_id} повторяется",
                 )
 
             existing_ids.add(item.existing_player_id)

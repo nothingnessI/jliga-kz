@@ -2995,7 +2995,28 @@ async def admin_match_create_form(request: Request, db: AsyncSession = Depends(g
     user = await get_admin_from_cookie(request, db)
     if isinstance(user, RedirectResponse): return user
 
-    tournaments = (await db.execute(select(Tournament).order_by(Tournament.name))).scalars().all()
+    # JLIGA_ACTIVE_MATCH_TOURNAMENTS_V1
+    # Обновляем статусы турниров с истекшей датой окончания.
+    await check_and_finish_expired_tournaments(db)
+
+    # Показываем только незавершённые турниры.
+    tournaments = (
+        await db.execute(
+            select(Tournament)
+            .where(
+                Tournament.status.in_([
+                    TournamentStatus.ACTIVE,
+                    TournamentStatus.ACCEPTING_APPLICATIONS,
+                ])
+            )
+            .order_by(
+                Tournament.season.desc(),
+                Tournament.sort_order.asc(),
+                Tournament.name.asc(),
+            )
+        )
+    ).scalars().all()
+
     teams = (await db.execute(select(Team).order_by(Team.name))).scalars().all()
     stadiums = await crud_stadium.get_multi(db, limit=100)
 
@@ -5824,19 +5845,103 @@ async def admin_review_coach_application(
 
             await db.commit()
 
-    except HTTPException:
-        await db.rollback()
-        raise
-
-    except IntegrityError:
+    # JLIGA_REGISTRATION_REVIEW_FEEDBACK_V2
+    except HTTPException as exc:
         await db.rollback()
 
-        raise HTTPException(
-            status_code=409,
-            detail=(
-                "Конфликт данных при обработке заявки. "
-                "Проверьте состав и повторите попытку."
+        return RedirectResponse(
+            url=(
+                f"/admin/coach-applications/{application_id}?"
+                + urlencode({
+                    "review_error": str(exc.detail)
+                })
             ),
+            status_code=303,
+        )
+
+    except IntegrityError as exc:
+        await db.rollback()
+
+        import logging
+
+        logging.getLogger(__name__).exception(
+            "Ошибка целостности при одобрении заявки %s",
+            application_id
+        )
+
+        original = getattr(exc, "orig", None)
+
+        constraint = str(
+            getattr(original, "constraint_name", "")
+            or getattr(
+                getattr(original, "diag", None),
+                "constraint_name",
+                ""
+            )
+            or ""
+        ).lower()
+
+        if (
+            "unique" in constraint
+            or "uq_" in constraint
+            or "_key" in constraint
+        ):
+            msg = (
+                "Дублирующаяся запись в базе. "
+                "Проверьте игроков и состав команды."
+            )
+
+        elif "fkey" in constraint or "foreign" in constraint:
+            msg = (
+                "Не найдена связанная запись. "
+                "Проверьте команду, турнир и игроков."
+            )
+
+        elif "not_null" in constraint:
+            msg = (
+                "Не заполнено обязательное поле "
+                "в данных заявки."
+            )
+
+        else:
+            msg = (
+                "Конфликт данных в базе. "
+                "Подробности сохранены в журнале сервера."
+            )
+
+        return RedirectResponse(
+            url=(
+                f"/admin/coach-applications/{application_id}?"
+                + urlencode({
+                    "review_error": msg
+                })
+            ),
+            status_code=303,
+        )
+
+    except Exception:
+        await db.rollback()
+
+        import logging
+
+        logging.getLogger(__name__).exception(
+            "Неожиданная ошибка при обработке заявки %s",
+            application_id
+        )
+
+        return RedirectResponse(
+            url=(
+                f"/admin/coach-applications/{application_id}?"
+                + urlencode({
+                    "review_error": (
+                        "Не удалось обработать заявку "
+                        "из-за внутренней ошибки. "
+                        "Изменения отменены. "
+                        "Посмотрите журнал сервера."
+                    )
+                })
+            ),
+            status_code=303,
         )
 
     return admin_registration_redirect(

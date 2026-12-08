@@ -667,5 +667,68 @@
         }
         .score-placeholder { display: none; }
     }
+
+    /* JLIGA_MATCH_HERO_CONTRAST_FIX_V1 */
+
+    /* Контраст шапки матча */
+    .match-hero {
+        color: #ffffff !important;
+    }
+
+    /* Названия команд */
+    .match-hero .hero-team-name {
+        color: #ffffff !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+
+        font-weight: 800 !important;
+        text-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+
+        overflow-wrap: anywhere;
+    }
+
+    /* Основной счёт */
+    .match-hero .hero-score {
+        color: #ffffff !important;
+        opacity: 1 !important;
+        visibility: visible !important;
+
+        font-weight: 900 !important;
+        font-variant-numeric: tabular-nums;
+
+        text-shadow: 0 3px 12px rgba(0, 0, 0, 0.3);
+    }
+
+    /* Разделитель счёта */
+    .match-hero .hero-score-divider {
+        color: #dceaf6 !important;
+        opacity: 1 !important;
+    }
+
+    /* Название турнира, дата, стадион, тур */
+    .match-hero a.text-white-50,
+    .match-hero div.text-white-50,
+    .match-hero .text-white-50 {
+        color: #d4e0eb !important;
+        opacity: 1 !important;
+    }
+
+    /* Кнопки и бейджи сохраняют свой стиль */
+    .match-hero .badge.bg-info {
+        color: #071c2a !important;
+    }
+
+    /* Мобильная версия */
+    @media (max-width: 767px) {
+        .match-hero .hero-team-name {
+            font-size: clamp(12px, 3vw, 16px) !important;
+            line-height: 1.3 !important;
+        }
+
+        .match-hero .hero-score {
+            font-size: clamp(34px, 9vw, 52px) !important;
+        }
+    }
+
 </style>
 {% endblock %}
