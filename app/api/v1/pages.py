@@ -5648,6 +5648,7 @@ async def admin_coach_applications(
         context={
             "user": admin,
             "applications": applications,
+            "to_local_time": to_local_time,  # JLIGA_ADMIN_APPLICATION_ALMATY_TIME_V1
             "teams_map": teams,
             "tournaments_map": tournaments,
             "authors_map": authors,

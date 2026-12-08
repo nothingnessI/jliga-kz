@@ -1,3 +1,4 @@
+{# JLIGA_ADMIN_APPLICATION_ALMATY_TIME_V1 #}
 
 {% extends "admin_base.html" %}
 
@@ -117,7 +118,7 @@
                     </td>
                     <td class="small">
                         {% if application.submitted_at %}
-                            {{ application.submitted_at.strftime("%d.%m.%Y %H:%M") }}
+                            {{ to_local_time(application.submitted_at).strftime("%d.%m.%Y %H:%M") }}
                         {% else %}
                             —
                         {% endif %}
