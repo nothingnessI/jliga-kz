@@ -1,3 +1,4 @@
+# JLIGA_COACH_FIX_20261210_V5
 from collections import defaultdict
 from pathlib import Path
 import shutil
@@ -5529,7 +5530,36 @@ def admin_registration_redirect(
 
 
 def verify_admin_form_origin(request: Request) -> None:
-    from urllib.parse import urlparse
+    # JLIGA_LOCAL_ORIGIN_FIX_V1
+    from urllib.parse import urlsplit
+
+    def get_origin(value):
+        if not value:
+            return None
+
+        parsed = urlsplit(value)
+
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+        ):
+            return None
+
+        try:
+            port = parsed.port
+        except ValueError:
+            return None
+
+        if port is None:
+            port = 443 if parsed.scheme == "https" else 80
+
+        return (
+            parsed.scheme.lower(),
+            parsed.hostname.lower(),
+            port,
+        )
 
     origin = request.headers.get("origin")
     referer = request.headers.get("referer")
@@ -5540,16 +5570,23 @@ def verify_admin_form_origin(request: Request) -> None:
             detail="Не удалось проверить источник запроса",
         )
 
-    source = origin or referer
-    parsed = urlparse(source)
+    actual = get_origin(origin or referer)
+    hostname = (request.url.hostname or "").lower()
 
-    actual = f"{parsed.scheme}://{parsed.netloc}".lower()
+    allowed = set()
 
-    allowed_origins = {
-        "https://jliga.kz",
-    }
+    # Рабочий сайт.
+    if hostname == "jliga.kz":
+        allowed.add(("https", "jliga.kz", 443))
 
-    if actual not in allowed_origins:
+    # Локальная разработка.
+    if hostname in {"localhost", "127.0.0.1", "::1"}:
+        local_origin = get_origin(str(request.base_url))
+
+        if local_origin is not None:
+            allowed.add(local_origin)
+
+    if actual is None or actual not in allowed:
         raise HTTPException(
             status_code=403,
             detail="Недопустимый источник запроса",
@@ -5817,10 +5854,10 @@ async def admin_review_coach_application(
                     detail="Заявка не найдена",
                 )
 
-            if (
-                application.status
-                != RegistrationStatus.SUBMITTED.value
-            ):
+            allowed = {RegistrationStatus.SUBMITTED.value}
+            if action == 'revision':
+                allowed.add(RegistrationStatus.APPROVED.value)
+            if application.status not in allowed:
                 raise HTTPException(
                     status_code=409,
                     detail="Заявка уже обработана",

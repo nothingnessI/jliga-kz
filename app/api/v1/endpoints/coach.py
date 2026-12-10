@@ -1,3 +1,4 @@
+# JLIGA_COACH_FIX_20261210_V5
 
 import re
 import uuid
@@ -154,13 +155,73 @@ LATIN_NAME_PATTERN = re.compile(r"^[A-Za-z]+(?:[ '-][A-Za-z]+)*$")
 
 
 def require_latin_name(value: str, label: str) -> str:
-    value = value.strip()
-    if not LATIN_NAME_PATTERN.fullmatch(value):
-        raise HTTPException(
-            status_code=422,
-            detail=f"{label}: используйте латинские буквы A–Z (допустимы дефис и апостроф)",
-        )
+    value = " ".join((value or "").split())
+    if not re.fullmatch(r"[A-Z][a-z]*(?:[ '-][A-Z][a-z]*)*", value):
+        raise HTTPException(422, (
+            f"{label}: первая буква каждого слова заглавная, "
+            "остальные строчные; используйте латиницу A–Z."
+        ))
     return value
+
+
+
+async def jliga_check_duplicates(db: AsyncSession, players) -> None:
+    """Запрещаем повтор внутри заявки и создание игрока, уже имеющегося в базе."""
+    def identity(first_name, last_name, birth_date):
+        return (
+            " ".join((first_name or "").casefold().split()),
+            " ".join((last_name or "").casefold().split()),
+            birth_date,
+        )
+
+    seen = set()
+    selected_ids = set()
+    birthdays = set()
+
+    for number, item in enumerate(players, 1):
+        key = identity(item.first_name, item.last_name, item.birth_date)
+        if key in seen:
+            raise HTTPException(409, f"Игрок №{number} повторяется в заявке (ФИО и дата рождения)")
+        seen.add(key)
+        if item.existing_player_id is None:
+            birthdays.add(item.birth_date)
+        elif item.existing_player_id in selected_ids:
+            raise HTTPException(409, "Игрок из базы выбран дважды")
+        else:
+            selected_ids.add(item.existing_player_id)
+
+    if birthdays:
+        candidates = (await db.scalars(
+            select(Player).where(Player.date_of_birth.in_(birthdays))
+        )).all()
+        known = {identity(p.first_name, p.last_name, p.date_of_birth): p.id
+                 for p in candidates}
+        for item in players:
+            if item.existing_player_id is None:
+                found_id = known.get(identity(item.first_name, item.last_name, item.birth_date))
+                if found_id is not None:
+                    raise HTTPException(409, (
+                        f"{item.last_name} {item.first_name} уже есть в базе (ID {found_id}). "
+                        "Выберите игрока через поиск, не создавайте новую карточку."
+                    ))
+
+    if selected_ids:
+        existing = (await db.scalars(
+            select(Player).where(Player.id.in_(selected_ids))
+        )).all()
+        by_id = {p.id: p for p in existing}
+        if set(by_id) != selected_ids:
+            raise HTTPException(422, "Один из выбранных игроков отсутствует в базе")
+        for item in players:
+            if item.existing_player_id is None:
+                continue
+            p = by_id[item.existing_player_id]
+            if identity(item.first_name, item.last_name, item.birth_date) != \
+                    identity(p.first_name, p.last_name, p.date_of_birth):
+                raise HTTPException(409, (
+                    f"Данные игрока ID {p.id} не совпадают с базой. "
+                    "Выберите существующего игрока заново."
+                ))
 
 
 def validate_registration_input(data: RegistrationInput) -> None:
@@ -884,13 +945,9 @@ def fill_application_fields(
     application.team_id = data.team_id
     application.tournament_id = data.tournament_id
 
-    application.coach_first_name = clean_text(
-        data.coach.first_name
-    )
+    application.coach_first_name = require_latin_name(data.coach.first_name, "Имя тренера")
 
-    application.coach_last_name = clean_text(
-        data.coach.last_name
-    )
+    application.coach_last_name = require_latin_name(data.coach.last_name, "Фамилия тренера")
 
     application.coach_birth_year = (
         data.coach.birth_year
@@ -915,8 +972,8 @@ def build_application_players(
 
         registration_player = RegistrationPlayer(
             existing_player_id=player.existing_player_id,
-            first_name=clean_text(player.first_name),
-            last_name=clean_text(player.last_name),
+            first_name=require_latin_name(player.first_name, "Имя игрока"),
+            last_name=require_latin_name(player.last_name, "Фамилия игрока"),
             birth_date=player.birth_date,
             position=player.position,
             jersey_number=player.jersey_number,
@@ -1010,6 +1067,8 @@ async def create_application(
         db,
         data,
     )
+
+    await jliga_check_duplicates(db, data.players)
 
     application = Registration(
         author_id=coach.id,
@@ -1147,6 +1206,8 @@ async def update_application(
         data,
     )
 
+    await jliga_check_duplicates(db, data.players)
+
     fill_application_fields(
         application,
         data,
@@ -1246,6 +1307,8 @@ async def submit_application(
         application,
         players,
     )
+
+    await jliga_check_duplicates(db, players)
 
     # Дополнительно проверяем существующих игроков.
     # Это важно, если игрок был удалён из БД

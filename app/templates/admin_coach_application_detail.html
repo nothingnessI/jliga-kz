@@ -1,3 +1,4 @@
+{# JLIGA_COACH_FIX_20261210_V5 #}
 
 {% extends "admin_base.html" %}
 
@@ -298,7 +299,7 @@
 
 
 {% set can_edit = application.status in ["submitted", "revision"] %}
-{% set can_review = application.status == "submitted" %}
+{% set can_review = application.status in ["submitted", "approved"] %}
 
 {% set status_labels = {
     "draft": "Черновик",
@@ -817,13 +818,15 @@
 
                     <div class="application-review-buttons">
 
-                        <button
+                        {% if application.status == "submitted" %}
+<button
                             type="button"
                             class="btn btn-success"
                             data-review-action="approve">
                             <i class="bi bi-check-circle me-1"></i>
                             Одобрить заявку
                         </button>
+{% endif %}
 
                         <button
                             type="button"
@@ -833,13 +836,15 @@
                             На доработку
                         </button>
 
-                        <button
+                        {% if application.status == "submitted" %}
+<button
                             type="button"
                             class="btn btn-outline-danger"
                             data-review-action="reject">
                             <i class="bi bi-x-circle me-1"></i>
                             Отклонить заявку
                         </button>
+{% endif %}
 
                     </div>
 

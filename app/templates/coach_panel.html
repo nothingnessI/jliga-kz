@@ -1,3 +1,4 @@
+<!-- JLIGA_COACH_FIX_20261210_V5 -->
 <!DOCTYPE html>
 
 <html lang="ru" class="jliga-coach">
@@ -250,7 +251,7 @@
 
         }
 
-        .status-needs_revision {
+        .status-needs_revision, .status-revision {
 
             background: #fef3c7;
 
@@ -1144,7 +1145,8 @@ const statusNames = {
 
     rejected: "Отклонена",
 
-    needs_revision: "На исправлении"
+    needs_revision: "На исправлении",
+    revision: "На доработке"
 
 };
 
@@ -1173,7 +1175,17 @@ function escapeHTML(value) {
 }
 
 // Латинские буквы, внутренние пробелы, дефис и апостроф.
-const LATIN_NAME_RE = /^[A-Za-z]+(?:[ '-][A-Za-z]+)*$/;
+const LATIN_NAME_RE = /^[A-Z][a-z]*(?:[ '-][A-Z][a-z]*)*$/;
+
+
+function jligaProperName(value) {
+    return String(value || "")
+        .trim()
+        .replace(/\s+/g, " ")
+        .toLowerCase()
+        .replace(/(^|[ '-])([a-z])/g, (_, sep, letter) =>
+            sep + letter.toUpperCase());
+}
 
 function checkLatinInput(input) {
     const value = input.value.trim();
@@ -1186,11 +1198,15 @@ function checkLatinInput(input) {
 }
 
 function bindLatinInput(input) {
-    input.setAttribute("pattern", "[A-Za-z]+([ '-][A-Za-z]+)*");
+    input.setAttribute("pattern", "[A-Z][a-z]*([ '-][A-Z][a-z]*)*");
     input.setAttribute("title", "Только латинские буквы (A–Z), пробел, дефис или апостроф между словами");
     input.setAttribute("autocomplete", "off");
     input.addEventListener("input", () => checkLatinInput(input));
-    input.addEventListener("blur", () => checkLatinInput(input));
+    input.addEventListener("blur", () => {
+        input.value = jligaProperName(input.value);
+        checkLatinInput(input);
+        if (typeof persistDraft === "function") persistDraft();
+    });
 }
 
 ["authFirst", "authLast", "coachFirst", "coachLast"].forEach(
@@ -1743,7 +1759,7 @@ async function loadApplications() {
 
                 <button class="btn btn-outline-primary btn-sm">
 
-                    ${status === "draft" ? "Редактировать" : "Просмотр"}
+                    ${["draft", "revision", "needs_revision"].includes(status) ? "Редактировать" : "Просмотр"}
 
                 </button>
 
@@ -2685,6 +2701,8 @@ function buildPayload() {
 }
 
 async function saveApplication() {
+    document.querySelectorAll("#coachFirst, #coachLast, .player-first, .player-last")
+        .forEach(input => { input.value = jligaProperName(input.value); });
     $("applicationForm").querySelectorAll(".player-first, .player-last, #coachFirst, #coachLast").forEach(checkLatinInput);
 
     if (!$("applicationForm").reportValidity()) {
@@ -2893,7 +2911,7 @@ async function openApplication(id) {
 
         }
 
-        setLocked(!["draft", "needs_revision"].includes(application.status));
+        setLocked(!["draft", "revision", "needs_revision"].includes(application.status));
 
         switchView("form");
 
@@ -3052,6 +3070,20 @@ async function restoreLocalDraft() {
     restoringDraft = true;
 
     try {
+        if (saved.applicationId) {
+            try {
+                const current = await apiRequest(
+                    "/applications/" + saved.applicationId
+                );
+                if (!["draft", "revision"].includes(current.status)) {
+                    clearLocalDraft();
+                    return false;
+                }
+            } catch (error) {
+                console.warn("Не удалось проверить черновик", error);
+                return false;
+            }
+        }
         applicationId = saved.applicationId || null;
         locked = false;
 
