@@ -1,3 +1,4 @@
+# JLIGA_EXISTING_PLAYER_EDIT_V1
 # JLIGA_COACH_FIX_20261210_V5
 from collections import defaultdict
 from pathlib import Path
@@ -6248,40 +6249,20 @@ async def admin_add_registration_player(
     )
     position = validate_position(position)
 
-    photo_url = None
-
+    # Личность игрока фиксирована по ID; позицию и фотографию можно менять.
+    photo_url = existing.photo_url if existing is not None else None
     if existing is not None:
-        # Для существующего игрока берём
-        # официальные данные из основной БД.
-        if (
-            existing.date_of_birth is None
-            or existing.position is None
-            or not existing.photo_url
-        ):
-            raise HTTPException(
-                422,
-                "У существующего игрока не заполнены "
-                "дата рождения, позиция или фото. "
-                "Сначала исправьте его карточку.",
-            )
-
+        if existing.date_of_birth is None:
+            raise HTTPException(422, "У игрока отсутствует дата рождения в базе")
         first_name = existing.first_name
         last_name = existing.last_name
         birth_date = existing.date_of_birth
-        position = existing.position.value
-        photo_url = existing.photo_url
 
-    elif photo and photo.filename:
-        photo_url = await save_upload_file(
-            photo,
-            "players",
-        )
+    if photo and photo.filename:
+        photo_url = await save_upload_file(photo, "players")
 
     if not photo_url:
-        raise HTTPException(
-            422,
-            "Для нового игрока необходимо фото",
-        )
+        raise HTTPException(422, "Загрузите фотографию игрока")
 
     player = RegistrationPlayer(
         registration_id=registration.id,
@@ -6365,31 +6346,21 @@ async def admin_edit_registration_player(
     position = validate_position(position)
 
     if existing is not None:
-        if (
-            existing.date_of_birth is None
-            or existing.position is None
-            or not existing.photo_url
-        ):
-            raise HTTPException(
-                422,
-                "У выбранного игрока неполные данные "
-                "в основной базе",
-            )
+        if existing.date_of_birth is None:
+            raise HTTPException(422, "У игрока отсутствует дата рождения в базе")
 
-        # Привязка к существующему игроку.
-        # Его официальные данные не изменяем.
-
+        old_link_id = player.existing_player_id
         player.existing_player_id = existing.id
         player.first_name = existing.first_name
         player.last_name = existing.last_name
         player.birth_date = existing.date_of_birth
-        player.position = existing.position.value
-        player.photo_url = existing.photo_url
+        player.position = position
 
+        if photo and photo.filename:
+            player.photo_url = await save_upload_file(photo, "players")
+        elif old_link_id != existing.id or not player.photo_url:
+            player.photo_url = existing.photo_url
     else:
-        # Отвязка от основного Player означает,
-        # что при одобрении будет создан новый Player.
-
         player.existing_player_id = None
         player.first_name = first_name
         player.last_name = last_name
@@ -6397,16 +6368,10 @@ async def admin_edit_registration_player(
         player.position = position
 
         if photo and photo.filename:
-            player.photo_url = await save_upload_file(
-                photo,
-                "players",
-            )
+            player.photo_url = await save_upload_file(photo, "players")
 
-        if not player.photo_url:
-            raise HTTPException(
-                422,
-                "У нового игрока должно быть фото",
-            )
+    if not player.photo_url:
+        raise HTTPException(422, "Загрузите фотографию игрока")
 
     player.jersey_number = jersey_number
 

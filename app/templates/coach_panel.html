@@ -1,3 +1,4 @@
+<!-- JLIGA_EXISTING_PLAYER_EDIT_V1 -->
 <!-- JLIGA_COACH_FIX_20261210_V5 -->
 <!DOCTYPE html>
 
@@ -2298,31 +2299,20 @@ function addPlayer(value = {}) {
 
     };
 
-    function resetExistingPlayer() {
-
-        if (!card.dataset.existingId) return;
-
-        card.dataset.existingId = "";
-
-        note.textContent =
-
-            "Данные изменены: связь с игроком базы сброшена";
-
+    // Привязка к Player сохраняется при смене фото, позиции и номера.
+    // Защищены только ФИО и дата рождения.
+    function syncLinkedIdentity() {
+        const linked = Boolean(card.dataset.existingId);
+        [".player-first", ".player-last", ".player-birth"].forEach(selector => {
+            const field = card.querySelector(selector);
+            field.readOnly = linked;
+            field.classList.toggle("bg-light", linked);
+        });
+        note.textContent = linked
+            ? "Игрок из базы: имя, фамилия и дата рождения заблокированы"
+            : "";
     }
-
-    card.querySelectorAll(
-
-        ".player-first, .player-last, " +
-
-        ".player-birth, .player-position"
-
-    ).forEach(input => {
-
-        input.addEventListener("input", resetExistingPlayer);
-
-        input.addEventListener("change", resetExistingPlayer);
-
-    });
+    syncLinkedIdentity();
 
     const playerFileInput = document.createElement("input");
     playerFileInput.type = "file";
@@ -2339,7 +2329,6 @@ function addPlayer(value = {}) {
         button.disabled = true;
         try {
             const url = await uploadCoachPhoto(file, "players");
-            resetExistingPlayer();
             setPlayerPhoto(url);
             persistDraft();
         } catch (error) { showNotice(error.message); }
@@ -2420,7 +2409,7 @@ function addPlayer(value = {}) {
 
                         setPlayerPhoto(player.photo_url);
 
-                        note.textContent = "Игрок выбран из базы";
+                        syncLinkedIdentity();
 
                         search.value = "";
 

@@ -1,3 +1,4 @@
+<!-- JLIGA_EXISTING_PLAYER_EDIT_V1 -->
 {# JLIGA_COACH_FIX_20261210_V5 #}
 
 {% extends "admin_base.html" %}
@@ -1563,7 +1564,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 lastName.readOnly = linked;
                 birthDate.readOnly = linked;
 
-                position.disabled = linked;
+                position.disabled = false;
 
             }
 
@@ -1690,25 +1691,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
                             button.addEventListener("click", function () {
 
-                                if (
-                                    !player.birth_date ||
-                                    !player.position ||
-                                    !player.photo_url
-                                ) {
-
-                                    alert(
-                                        "У выбранного игрока неполные данные. " +
-                                        "Сначала заполните дату рождения, " +
-                                        "позицию и фотографию в основной базе."
-                                    );
-
+                                if (!player.birth_date) {
+                                    alert("У игрока отсутствует дата рождения в базе. " +
+                                          "Её необходимо заполнить в основной карточке.");
                                     return;
                                 }
 
                                 // Проверяем, что позиция игрока
                                 // есть среди доступных значений.
 
-                                const optionExists = Array.from(
+                                const optionExists = !player.position || Array.from(
                                     position.options
                                 ).some(function (option) {
                                     return option.value === player.position;
@@ -1730,7 +1722,7 @@ document.addEventListener("DOMContentLoaded", function () {
                                 firstName.value = player.first_name;
                                 lastName.value = player.last_name;
                                 birthDate.value = player.birth_date;
-                                position.value = player.position;
+                                position.value = player.position || "";
 
                                 if (unlink) {
                                     unlink.checked = false;

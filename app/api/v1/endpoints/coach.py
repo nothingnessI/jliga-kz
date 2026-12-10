@@ -1,3 +1,4 @@
+# JLIGA_EXISTING_PLAYER_EDIT_V1
 # JLIGA_COACH_FIX_20261210_V5
 
 import re
@@ -692,10 +693,38 @@ async def search_existing_players(
 # ============================================================
 
 
+async def jliga_validate_linked_identity(db: AsyncSession, players) -> None:
+    """У связанного игрока можно менять поля заявки, но не его личность."""
+    ids = {p.existing_player_id for p in players if p.existing_player_id is not None}
+    if not ids:
+        return
+    found = (await db.scalars(select(Player).where(Player.id.in_(ids)))).all()
+    by_id = {p.id: p for p in found}
+    if set(by_id) != ids:
+        raise HTTPException(422, "Выбранный игрок больше не существует в базе")
+
+    def normalized(value):
+        return " ".join((value or "").casefold().split())
+
+    for item in players:
+        if item.existing_player_id is None:
+            continue
+        actual = by_id[item.existing_player_id]
+        if (normalized(item.first_name) != normalized(actual.first_name)
+                or normalized(item.last_name) != normalized(actual.last_name)
+                or item.birth_date != actual.date_of_birth):
+            raise HTTPException(409, (
+                f"Нельзя изменить имя, фамилию или дату рождения "
+                f"игрока ID {actual.id}. При необходимости выберите другого игрока."
+            ))
+
+
 async def validate_application_references(
     db: AsyncSession,
     data: RegistrationInput,
 ) -> None:
+    await jliga_validate_linked_identity(db, data.players)
+
     # Проверяем существование команды.
 
     team = await db.get(
@@ -1307,6 +1336,8 @@ async def submit_application(
         application,
         players,
     )
+
+    await jliga_validate_linked_identity(db, players)
 
     await jliga_check_duplicates(db, players)
 

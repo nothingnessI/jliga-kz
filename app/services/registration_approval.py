@@ -1,3 +1,4 @@
+# JLIGA_EXISTING_PLAYER_EDIT_V1
 
 import logging
 from datetime import datetime, timezone
@@ -438,6 +439,11 @@ async def approve_registration(
 
         if item.existing_player_id is not None:
             player = existing_players[item.existing_player_id]
+            # Изменённые фото и позиция применяются к существующей карточке
+            # только после одобрения заявки администратором.
+            player.position = position
+            if item.photo_url:
+                player.photo_url = item.photo_url
 
         else:
             player = Player(
