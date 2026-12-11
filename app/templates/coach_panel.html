@@ -1021,7 +1021,57 @@
 
                         </div>
 
-                        <div id="playersContainer"></div>
+                        
+<details id="jl-smart-guide"
+         class="mb-3 p-3 rounded"
+         style="background:#edf4ff;border:1px solid #b8d4ff"
+         open>
+  <summary style="cursor:pointer;font-weight:700;color:#174d96">
+    Как найти игрока в базе — инструкция для тренера
+  </summary>
+
+  <div class="mt-3">
+    <p>
+      <strong>
+        Перед добавлением нового игрока проверьте базу!
+      </strong>
+      Поиск помогает даже при ошибках в написании.
+    </p>
+
+    <ol>
+      <li>
+        Введите имя или фамилию в поле
+        «Найти существующего игрока».
+      </li>
+      <li>
+        Заполните имя, фамилию и
+        <strong>дату рождения</strong> ниже.
+        Подсказки обновятся автоматически.
+      </li>
+      <li>
+        Если ошиблись в имени — ищите по фамилии
+        и дате рождения. Если в фамилии —
+        по имени и дате рождения.
+      </li>
+      <li>
+        Сообщение «Совпали фамилия и дата рождения»
+        означает, что имя необходимо перепроверить.
+      </li>
+      <li>
+        Сравните ФИО и дату с документами игрока.
+        Нажмите на подходящего кандидата,
+        затем заполните номер, позицию и фотографию.
+      </li>
+    </ol>
+
+    <p class="mb-0 text-danger">
+      <strong>Важно:</strong>
+      похожее написание не доказывает,
+      что это тот же игрок. Не выбирайте чужую карточку.
+    </p>
+  </div>
+</details>
+<div id="playersContainer"></div>
                         <button
                             type="button"
                             id="addPlayerBottomButton"
@@ -3983,6 +4033,316 @@ initialize();
     }
     return oldSwitch.apply(this, arguments);
   };
+})();
+</script>
+
+
+<script>
+// JLIGA_SMART_HINTS_SAFE_V2
+(() => {
+    "use strict";
+
+    const timers = new WeakMap();
+    const versions = new WeakMap();
+
+    function field(card, selector) {
+        return (
+            card.querySelector(selector)?.value?.trim()
+            || ""
+        );
+    }
+
+    function pane(card) {
+        let element = card.querySelector(
+            ".jl-smart-results"
+        );
+
+        if (element) return element;
+
+        element = document.createElement("div");
+
+        element.className =
+            "jl-smart-results mt-2 border rounded d-none";
+
+        element.style.cssText =
+            "background:white;" +
+            "max-height:310px;overflow:auto;";
+
+        const old = card.querySelector(
+            ".search-results"
+        );
+
+        (
+            old ||
+            card.querySelector(".player-search")
+        ).after(element);
+
+        return element;
+    }
+
+    function choose(card, player) {
+        const search = card.querySelector(
+            ".player-search"
+        );
+
+        const oldResults = card.querySelector(
+            ".search-results"
+        );
+
+        if (!search || !oldResults) return;
+
+        const fields = [
+            [".player-first", player.first_name],
+            [".player-last", player.last_name],
+            [".player-birth", player.birth_date],
+        ];
+
+        for (const [selector, value] of fields) {
+            const input = card.querySelector(selector);
+
+            if (input) {
+                input.value = value || "";
+            }
+        }
+
+        // Сохраняем связь с игроком из базы.
+        card.dataset.existingId = String(player.id);
+
+        const position = card.querySelector(
+            ".player-position"
+        );
+
+        if (
+            position &&
+            !position.value &&
+            player.position
+        ) {
+            position.value = player.position;
+        }
+
+        // Не перезаписываем фото, если тренер
+        // уже добавил новое.
+        const photo = card.querySelector(
+            ".player-photo"
+        );
+
+        if (
+            photo &&
+            !photo.value &&
+            player.photo_url
+        ) {
+            photo.value = player.photo_url;
+
+            const preview = card.querySelector(
+                ".player-photo-preview"
+            );
+
+            const empty = card.querySelector(
+                ".player-photo-placeholder"
+            );
+
+            if (preview) {
+                preview.src = player.photo_url;
+                preview.classList.remove("d-none");
+            }
+
+            empty?.classList.add("d-none");
+        }
+
+        // Запрещаем изменять личность
+        // выбранного существующего игрока.
+        for (const selector of [
+            ".player-first",
+            ".player-last",
+            ".player-birth"
+        ]) {
+            const input = card.querySelector(selector);
+
+            if (input) {
+                input.readOnly = true;
+            }
+        }
+
+        const note = card.querySelector(
+            ".existing-note"
+        );
+
+        if (note) {
+            note.textContent =
+                "Выбран игрок из базы (ID " +
+                player.id +
+                "). ФИО и дату рождения менять нельзя.";
+        }
+
+        search.value = "";
+        oldResults.classList.add("d-none");
+        pane(card).classList.add("d-none");
+
+        if (typeof persistDraft === "function") {
+            persistDraft();
+        }
+    }
+
+    async function run(card) {
+        if (
+            !card.isConnected ||
+            card.dataset.existingId
+        ) return;
+
+        const first = field(card, ".player-first");
+        const last = field(card, ".player-last");
+        const q = field(card, ".player-search");
+        const birth_date = field(
+            card,
+            ".player-birth"
+        );
+
+        const box = pane(card);
+
+        if (
+            !birth_date &&
+            ![first, last, q].some(s => s.length >= 2)
+        ) {
+            box.classList.add("d-none");
+            return;
+        }
+
+        const version = (
+            versions.get(card) || 0
+        ) + 1;
+
+        versions.set(card, version);
+
+        try {
+            const params = new URLSearchParams({
+                first,
+                last,
+                q,
+                birth_date
+            });
+
+            const data = await apiRequest(
+                "/players/smart-hints?" +
+                params.toString()
+            );
+
+            if (
+                !card.isConnected ||
+                versions.get(card) !== version ||
+                card.dataset.existingId
+            ) return;
+
+            box.replaceChildren();
+
+            if (!data.length) {
+                const empty = document.createElement(
+                    "div"
+                );
+
+                empty.className =
+                    "p-2 text-muted small";
+
+                empty.textContent =
+                    "Похожих игроков не найдено. " +
+                    "Проверьте другие варианты написания.";
+
+                box.append(empty);
+            }
+
+            for (const player of data) {
+                const button = document.createElement(
+                    "button"
+                );
+
+                button.type = "button";
+
+                button.className =
+                    "btn btn-light w-100 text-start " +
+                    "border-bottom rounded-0";
+
+                const name = document.createElement(
+                    "strong"
+                );
+
+                name.textContent =
+                    player.last_name + " " +
+                    player.first_name + " · " +
+                    (
+                        player.birth_date ||
+                        "дата неизвестна"
+                    );
+
+                const reason = document.createElement(
+                    "span"
+                );
+
+                reason.className =
+                    "d-block text-muted small";
+
+                reason.textContent = player.reason;
+
+                button.append(name, reason);
+
+                button.addEventListener(
+                    "click",
+                    () => choose(card, player)
+                );
+
+                box.append(button);
+            }
+
+            box.classList.remove("d-none");
+
+        } catch (error) {
+            if (
+                versions.get(card) !== version
+            ) return;
+
+            box.textContent =
+                "Не удалось получить подсказки: " +
+                error.message;
+
+            box.classList.remove("d-none");
+        }
+    }
+
+    function schedule(card) {
+        clearTimeout(timers.get(card));
+
+        timers.set(
+            card,
+            setTimeout(() => run(card), 350)
+        );
+    }
+
+    document.addEventListener("input", event => {
+        if (!event.target.matches(
+            ".player-first," +
+            ".player-last," +
+            ".player-birth," +
+            ".player-search"
+        )) return;
+
+        const card = event.target.closest(
+            ".player-card"
+        );
+
+        if (card) schedule(card);
+    });
+
+    document.addEventListener("change", event => {
+        if (!event.target.matches(
+            ".player-first," +
+            ".player-last," +
+            ".player-birth"
+        )) return;
+
+        const card = event.target.closest(
+            ".player-card"
+        );
+
+        if (card) schedule(card);
+    });
 })();
 </script>
 

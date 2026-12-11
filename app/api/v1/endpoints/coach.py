@@ -1607,3 +1607,194 @@ async def upload_registration_photo(
     name = uuid.uuid4().hex + suffix
     (base / name).write_bytes(data)
     return {"photo_url": f"/static/uploads/{folder}/{name}"}
+
+
+# JLIGA_SMART_HINTS_SAFE_V2
+@router.get("/players/smart-hints")
+async def jliga_smart_player_hints(
+    first: str = Query(default="", max_length=100),
+    last: str = Query(default="", max_length=100),
+    q: str = Query(default="", max_length=100),
+    birth_date: str = Query(default="", max_length=10),
+    coach: User = Depends(get_current_coach),
+    db: AsyncSession = Depends(get_db),
+):
+    from datetime import date as _date
+    from difflib import SequenceMatcher
+
+    def norm(s):
+        return " ".join(
+            (s or "").casefold().replace("ё", "е").split()
+        )
+
+    f, l, query = norm(first), norm(last), norm(q)
+
+    birthday = None
+    if birth_date:
+        try:
+            birthday = _date.fromisoformat(birth_date)
+        except ValueError:
+            raise HTTPException(422, "Неверная дата рождения")
+
+    tokens = [
+        s for s in (f, l, *query.split())
+        if len(s) >= 2
+    ]
+
+    if not tokens and birthday is None:
+        return []
+
+    conditions = []
+
+    if birthday is not None:
+        conditions.append(
+            Player.date_of_birth == birthday
+        )
+
+    for token in tokens:
+        escaped = (
+            token[:45]
+            .replace("\\", "\\\\")
+            .replace("%", "\\%")
+            .replace("_", "\\_")
+        )
+
+        mask = "%" + escaped + "%"
+
+        conditions.extend([
+            Player.first_name.ilike(mask, escape="\\"),
+            Player.last_name.ilike(mask, escape="\\"),
+        ])
+
+    candidates = list(
+        (await db.scalars(
+            select(Player)
+            .where(or_(*conditions))
+            .limit(2500)
+        )).all()
+    )
+
+    # Дополнительный поиск при опечатках.
+    if tokens and len(candidates) < 15:
+        extra = (
+            await db.scalars(
+                select(Player)
+                .order_by(Player.id.desc())
+                .limit(3000)
+            )
+        ).all()
+
+        ids = {x.id for x in candidates}
+
+        candidates.extend(
+            p for p in extra
+            if p.id not in ids
+        )
+
+    def sim(a, b):
+        if not a or not b:
+            return 0.0
+
+        return SequenceMatcher(None, a, b).ratio()
+
+    found = []
+
+    for p in candidates:
+        pf = norm(p.first_name)
+        pl = norm(p.last_name)
+
+        sf = sim(f, pf)
+        sl = sim(l, pl)
+
+        qt = max(
+            [sim(t, pf) for t in query.split()]
+            + [sim(t, pl) for t in query.split()]
+            + [0]
+        )
+
+        same_date = (
+            birthday is not None
+            and p.date_of_birth == birthday
+        )
+
+        full = max(
+            sim(query, pf + " " + pl),
+            sim(query, pl + " " + pf),
+        )
+
+        score = (
+            sf * 35
+            + sl * 35
+            + max(qt * 38, full * 60)
+        )
+
+        if same_date:
+            score += 50
+        elif birthday is not None:
+            score -= 10
+
+        same_f = bool(f) and sf > 0.92
+        same_l = bool(l) and sl > 0.92
+
+        if same_date and same_f and same_l:
+            reason = "Совпадают ФИО и дата рождения"
+            score += 80
+
+        elif same_date and same_l and bool(f):
+            reason = (
+                "Совпали фамилия и дата рождения — "
+                "проверьте имя"
+            )
+            score += 55
+
+        elif same_date and same_f and bool(l):
+            reason = (
+                "Совпали имя и дата рождения — "
+                "проверьте фамилию"
+            )
+            score += 55
+
+        elif same_f and same_l and birthday is not None:
+            reason = (
+                "Совпадает ФИО — "
+                "проверьте дату рождения"
+            )
+            score += 50
+
+        elif same_date:
+            reason = (
+                "Совпала дата рождения — "
+                "внимательно сверьте ФИО"
+            )
+
+        elif max(sf, sl, qt, full) >= 0.69:
+            reason = (
+                "Похожее написание — "
+                "проверьте данные игрока"
+            )
+
+        else:
+            continue
+
+        found.append((score, p, reason))
+
+    found.sort(
+        key=lambda x: (-x[0], x[1].id)
+    )
+
+    return [
+        {
+            "id": p.id,
+            "first_name": p.first_name,
+            "last_name": p.last_name,
+            "birth_date": (
+                p.date_of_birth.isoformat()
+                if p.date_of_birth else None
+            ),
+            "position": enum_value(p.position),
+            "photo_url": p.photo_url,
+            "reason": reason,
+        }
+        for _, p, reason in found[:12]
+    ]
+
