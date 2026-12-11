@@ -424,11 +424,7 @@ async def create_event(
             )
         )
 
-        if duplicate is not None:
-            raise HTTPException(
-                status_code=409,
-                detail="Такое событие уже записано",
-            )
+        # JLIGA_REPEATED_EVENTS_ALLOWED_V1
 
         event = MatchEvent(
             match_id=match.id,

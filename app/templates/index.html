@@ -1,3 +1,4 @@
+{# JLIGA_SCORE_NONE_FIX_V1 #}
 {% extends "base.html" %}
 
 {% block content %}
@@ -98,7 +99,7 @@
                                         <img src="{{ match.home_team.logo_url or '/static/default_team.png' }}" width="24" height="24" style="object-fit: contain;">
                                         <span class="fw-bold text-dark text-truncate" style="font-size: 14px;">{{ match.home_team.name }}</span>
                                     </div>
-                                    <span class="score-box {% if match.home_score is not none and match.home_score > match.away_score %}winner{% elif match.home_score == match.away_score and match.home_score is not none %}draw{% endif %}">
+                                    <span class="score-box {% if match.home_score is not none and match.away_score is not none and (match.home_score is not none and match.home_score > match.away_score) %}winner{% elif match.home_score is not none and match.away_score is not none and (match.home_score == match.away_score and match.home_score is not none) %}draw{% endif %}">
                                         {{ match.home_score if match.home_score is not none else '-' }}
                                     </span>
                                 </div>
@@ -107,7 +108,7 @@
                                         <img src="{{ match.away_team.logo_url or '/static/default_team.png' }}" width="24" height="24" style="object-fit: contain;">
                                         <span class="fw-bold text-dark text-truncate" style="font-size: 14px;">{{ match.away_team.name }}</span>
                                     </div>
-                                    <span class="score-box {% if match.away_score is not none and match.away_score > match.home_score %}winner{% elif match.away_score == match.home_score and match.away_score is not none %}draw{% endif %}">
+                                    <span class="score-box {% if match.home_score is not none and match.away_score is not none and (match.away_score is not none and match.away_score > match.home_score) %}winner{% elif match.home_score is not none and match.away_score is not none and (match.away_score == match.home_score and match.away_score is not none) %}draw{% endif %}">
                                         {{ match.away_score if match.away_score is not none else '-' }}
                                     </span>
                                 </div>

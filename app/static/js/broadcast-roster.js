@@ -149,10 +149,10 @@
       <label>
         Минута
         <input id="eventMinute" type="number"
-          min="0" max="120" value="1" class="field">
+          min="0" max="120" value="1" class="field" readonly>
       </label>
       <label>
-        <input type="checkbox" id="eventAutoMinute" checked>
+        <input type="checkbox" id="eventAutoMinute" checked disabled>
         По часам матча
       </label>
       <button class="btn" type="button" id="eventReload">
@@ -339,35 +339,43 @@
     renderEvents();
   }
 
+  // JLIGA_EVENT_MINUTE_FROM_LIVE_CLOCK_V3
   async function eventMinute() {
-    if (!$("eventAutoMinute").checked) {
-      const minute = Number($("eventMinute").value);
+    // Используем серверное состояние эфирного таймера,
+    // независимо от отдельного поля минуты.
+    const current = await getState();
+    const state = current?.state ?? current;
+    const raw =
+      state?.current_elapsed_ms ??
+      current?.current_elapsed_ms;
 
-      if (
-        !Number.isInteger(minute) ||
-        minute < 0 ||
-        minute > 120
-      ) {
-        throw new Error(
-          "Минута должна быть от 0 до 120"
-        );
-      }
+    const ms = Number(raw);
 
-      return minute;
+    if (
+      raw == null ||
+      !Number.isFinite(ms) ||
+      ms < 0
+    ) {
+      throw new Error(
+        "Сервер не вернул корректное время эфирного таймера"
+      );
     }
 
-    const current = await getState();
-
+    // 00:00 -> 0', 01:30 -> 1', 45:20 -> 45'
     const minute = Math.min(
       120,
-      Math.floor(
-        Number(current.current_elapsed_ms || 0) / 60000
-      ) + 1
+      Math.floor(ms / 60000)
     );
 
-    $("eventMinute").value = minute;
+    const field = $("eventMinute");
+
+    if (field) {
+      field.value = String(minute);
+    }
+
     return minute;
   }
+
 
   function updateStudio(data) {
     if (

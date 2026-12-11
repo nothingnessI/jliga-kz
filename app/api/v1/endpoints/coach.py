@@ -1,3 +1,4 @@
+# JLIGA_COACH_SEARCH_DRAFT_V2
 # JLIGA_EXISTING_PLAYER_EDIT_V1
 # JLIGA_COACH_FIX_20261210_V5
 
@@ -601,77 +602,242 @@ async def get_tournament_teams_for_coach(
 # REFERENCE DATA: SEARCH PLAYERS
 # ============================================================
 
-@router.get("/players/search")
-async def search_existing_players(
-    q: str = Query(
-        min_length=2,
-        max_length=100,
-    ),
+
+# JLIGA_2027_MATCH_SIMILAR_V1
+from datetime import date
+from difflib import SequenceMatcher as _JligaMatcher
+from sqlalchemy import and_ as _jliga_and
+
+
+def _jliga_similarity_name(value):
+    return ' '.join((value or '').casefold().split())
+
+
+def _jliga_is_similar(first_name, last_name, birth_date, person):
+    first = _jliga_similarity_name(first_name)
+    last = _jliga_similarity_name(last_name)
+    p_first = _jliga_similarity_name(person.first_name)
+    p_last = _jliga_similarity_name(person.last_name)
+    f_score = _JligaMatcher(None, first, p_first).ratio()
+    l_score = _JligaMatcher(None, last, p_last).ratio()
+    same_date = birth_date == person.date_of_birth
+    same_names = first == p_first and last == p_last
+
+    # Одной даты рождения недостаточно:
+    # у разных людей она часто совпадает.
+    strong = same_names or (
+        same_date and f_score >= .75 and l_score >= .75
+    )
+    probable = strong or (
+        same_date and max(f_score, l_score) >= .8
+    )
+
+    return strong, probable, round((f_score + l_score) / 2, 3)
+
+
+@router.get('/players/similar')
+async def jliga_similar_players(
+    first_name: str = Query(..., min_length=1, max_length=100),
+    last_name: str = Query(..., min_length=1, max_length=100),
+    birth_date: date = Query(...),
     coach: User = Depends(get_current_coach),
     db: AsyncSession = Depends(get_db),
 ):
+    if not first_name.strip() or not last_name.strip():
+        return []
 
-    search_text = clean_text(q)
+    candidates = (await db.scalars(
+        select(Player).where(or_(
+            Player.date_of_birth == birth_date,
+            _jliga_and(
+                Player.first_name.ilike(first_name.strip()),
+                Player.last_name.ilike(last_name.strip()),
+            ),
+        )).limit(200)
+    )).all()
 
-    if len(search_text) < 2:
-        raise HTTPException(
-            status_code=422,
-            detail="Введите минимум два символа",
+    matches = []
+
+    for p in candidates:
+        strong, probable, score = _jliga_is_similar(
+            first_name, last_name, birth_date, p
+        )
+        if probable:
+            matches.append({
+                'id': p.id,
+                'first_name': p.first_name,
+                'last_name': p.last_name,
+                'birth_date': p.date_of_birth.isoformat()
+                if p.date_of_birth else '',
+                'position': enum_value(p.position),
+                'photo_url': p.photo_url,
+                'strong': strong,
+                'score': score,
+            })
+
+    return sorted(
+        matches,
+        key=lambda x: (x['strong'], x['score']),
+        reverse=True
+    )[:6]
+
+
+async def jliga_prevent_similar_new_players(db, players):
+    for item in players:
+        if item.existing_player_id is not None:
+            continue
+
+        candidates = (await db.scalars(
+            select(Player).where(or_(
+                Player.date_of_birth == item.birth_date,
+                _jliga_and(
+                    Player.first_name.ilike(item.first_name.strip()),
+                    Player.last_name.ilike(item.last_name.strip()),
+                ),
+            )).limit(200)
+        )).all()
+
+        for candidate in candidates:
+            strong, _, score = _jliga_is_similar(
+                item.first_name,
+                item.last_name,
+                item.birth_date,
+                candidate
+            )
+            if strong:
+                raise HTTPException(
+                    409,
+                    (
+                        f'Возможный дубль: {candidate.last_name} '
+                        f'{candidate.first_name} '
+                        f'({candidate.date_of_birth}), '
+                        f'ID {candidate.id}. '
+                        'Выберите существующую карточку через поиск.'
+                    )
+                )
+
+@router.get("/players/search")
+@router.get("/players/search")
+async def search_existing_players(
+    q: str = Query(min_length=2, max_length=100),
+    coach: User = Depends(get_current_coach),
+    db: AsyncSession = Depends(get_db),
+):
+    from difflib import SequenceMatcher
+
+    query = " ".join(clean_text(q).casefold().split())
+
+    if len(query) < 2:
+        raise HTTPException(422, "Введите минимум два символа")
+
+    def normalize(value):
+        return " ".join((value or "").casefold().split())
+
+    def similarity(player):
+        first = normalize(player.first_name)
+        last = normalize(player.last_name)
+
+        variants = (
+            first,
+            last,
+            first + " " + last,
+            last + " " + first,
         )
 
+        tokens = query.split()
+        candidate_tokens = (first, last)
+
+        if query in variants or any(
+            query in part for part in variants
+        ):
+            return 1.0
+
+        scores = [
+            SequenceMatcher(None, query, value).ratio()
+            for value in variants
+        ]
+
+        if len(tokens) > 1:
+            scores.append(
+                sum(
+                    max(
+                        SequenceMatcher(
+                            None, token, name
+                        ).ratio()
+                        for name in candidate_tokens
+                    )
+                    for token in tokens
+                ) / len(tokens)
+            )
+
+        return max(scores)
+
+    # Сначала ищем обычные вхождения,
+    # затем кандидатов с опечатками.
     escaped = (
-        search_text
-        .replace("\\", "\\\\")
+        query.replace("\\", "\\\\")
         .replace("%", "\\%")
         .replace("_", "\\_")
     )
-
     pattern = f"%{escaped}%"
 
-    full_name = (
-        Player.first_name
-        + " "
-        + Player.last_name
-    )
+    direct = (await db.scalars(
+        select(Player).where(or_(
+            Player.first_name.ilike(
+                pattern, escape="\\"
+            ),
+            Player.last_name.ilike(
+                pattern, escape="\\"
+            ),
+            (
+                Player.first_name + " " + Player.last_name
+            ).ilike(pattern, escape="\\"),
+            (
+                Player.last_name + " " + Player.first_name
+            ).ilike(pattern, escape="\\"),
+        )).limit(100)
+    )).all()
 
-    reversed_name = (
-        Player.last_name
-        + " "
-        + Player.first_name
-    )
+    # Ограничиваем число кандидатов,
+    # чтобы не загружать всю базу в память.
+    candidates = list(direct)
 
-    stmt = (
-        select(Player)
-        .where(
-            or_(
-                Player.first_name.ilike(
-                    pattern,
-                    escape="\\",
-                ),
-                Player.last_name.ilike(
-                    pattern,
-                    escape="\\",
-                ),
-                full_name.ilike(
-                    pattern,
-                    escape="\\",
-                ),
-                reversed_name.ilike(
-                    pattern,
-                    escape="\\",
-                ),
-            )
+    if len(direct) < 20 and len(query) >= 3:
+        more = (await db.scalars(
+            select(Player)
+            .order_by(Player.id)
+            .limit(5000)
+        )).all()
+
+        known_ids = {
+            p.id for p in candidates
+        }
+
+        candidates.extend(
+            p for p in more
+            if p.id not in known_ids
         )
-        .order_by(
-            Player.last_name.asc(),
-            Player.first_name.asc(),
-        )
-        .limit(20)
+
+    scored = []
+
+    min_score = (
+        .82 if len(query) <= 3
+        else (.63 if len(query) <= 5 else .56)
     )
 
-    players = (
-        await db.scalars(stmt)
-    ).all()
+    for player in candidates:
+        score = similarity(player)
+
+        if score >= min_score:
+            scored.append((score, player))
+
+    scored.sort(
+        key=lambda t: (
+            -t[0],
+            normalize(t[1].last_name),
+            normalize(t[1].first_name),
+        )
+    )
 
     return [
         {
@@ -679,12 +845,10 @@ async def search_existing_players(
             "first_name": player.first_name,
             "last_name": player.last_name,
             "birth_date": player.date_of_birth,
-            "position": enum_value(
-                player.position
-            ),
+            "position": enum_value(player.position),
             "photo_url": player.photo_url,
         }
-        for player in players
+        for _, player in scored[:20]
     ]
 
 
@@ -1098,6 +1262,7 @@ async def create_application(
     )
 
     await jliga_check_duplicates(db, data.players)
+    await jliga_prevent_similar_new_players(db, data.players)
 
     application = Registration(
         author_id=coach.id,
@@ -1236,6 +1401,7 @@ async def update_application(
     )
 
     await jliga_check_duplicates(db, data.players)
+    await jliga_prevent_similar_new_players(db, data.players)
 
     fill_application_fields(
         application,
@@ -1340,6 +1506,7 @@ async def submit_application(
     await jliga_validate_linked_identity(db, players)
 
     await jliga_check_duplicates(db, players)
+    await jliga_prevent_similar_new_players(db, players)
 
     # Дополнительно проверяем существующих игроков.
     # Это важно, если игрок был удалён из БД

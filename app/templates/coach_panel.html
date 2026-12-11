@@ -1,3 +1,5 @@
+<!-- JLIGA_COACH_SEARCH_DRAFT_V2 -->
+<!-- JLIGA_2027_MATCH_SIMILAR_V1 -->
 <!-- JLIGA_EXISTING_PLAYER_EDIT_V1 -->
 <!-- JLIGA_COACH_FIX_20261210_V5 -->
 <!DOCTYPE html>
@@ -1020,6 +1022,13 @@
                         </div>
 
                         <div id="playersContainer"></div>
+                        <button
+                            type="button"
+                            id="addPlayerBottomButton"
+                            class="btn btn-outline-primary mt-3 mb-3">
+                            <i class="bi bi-person-plus me-1"></i>
+                            Добавить ещё игрока
+                        </button>
 
                         <div id="playersCounter" class="text-muted small">
 
@@ -1035,7 +1044,7 @@
 
                             id="saveDraftButton"
 
-                            type="submit"
+                            type="button"
 
                             class="btn btn-outline-primary px-4"
 
@@ -1506,6 +1515,12 @@ $("sidebarBackdrop").onclick = closeMenu;
 $("logoutButton").onclick = logout;
 
 function switchView(view) {
+    if (
+        view === "list" &&
+        typeof jlDrafts !== "undefined"
+    ) {
+        jlDrafts.flush();
+    }
 
     clearNotice();
 
@@ -1652,7 +1667,7 @@ async function loadReferences() {
     resetTeamSelect();
 }
 
-async function loadApplications() {
+async function jlOriginalLoadApplications() {
 
     const applications = await apiRequest("/applications");
 
@@ -1781,34 +1796,9 @@ async function loadApplications() {
 }
 
 function newApplication() {
-
-    clearLocalDraft();
-    applicationId = null;
-
-    locked = false;
-
-    $("applicationForm").reset();
-
-    renderAvailableTournaments();
-    resetTeamSelect();
-
-    $("playersContainer").replaceChildren();
-
-    $("formTitle").textContent = "Новая заявка";
-
-    $("formStatus").textContent = "Черновик";
-
-    $("formStatus").className = "status-badge status-draft";
-
-    setCoachPhoto("");
-
-    addPlayer();
-
-    setLocked(false);
-
-    switchView("form");
-
+    jlDrafts.create();
 }
+
 
 $("newApplication").onclick = newApplication;
 
@@ -2020,8 +2010,15 @@ function renumberPlayers() {
         cards.length + " из 25 игроков";
 
     $("addPlayerButton").disabled =
-
         locked || cards.length >= 25;
+
+    $("addPlayerBottomButton").disabled =
+        locked || cards.length >= 25;
+
+    $("addPlayerBottomButton").classList.toggle(
+        "d-none",
+        locked || cards.length >= 25
+    );
 
 }
 
@@ -2475,6 +2472,19 @@ function addPlayer(value = {}) {
 
 $("addPlayerButton").onclick = () => addPlayer();
 
+$("addPlayerBottomButton").onclick = () => {
+    addPlayer();
+
+    const last = $("playersContainer").lastElementChild;
+
+    if (last) {
+        last.scrollIntoView({
+            behavior: "smooth",
+            block: "start"
+        });
+    }
+};
+
 function setLocked(value) {
 
     locked = value;
@@ -2722,6 +2732,35 @@ async function saveApplication() {
 
 }
 
+// Незавершённый черновик сохраняется локально.
+// Если форма заполнена, данные также сохраняются в БД.
+$("saveDraftButton").addEventListener("click", () => {
+    if (locked) return;
+
+    try {
+        localStorage.setItem(
+            draftKey(),
+            JSON.stringify(draftSnapshot())
+        );
+    } catch (error) {
+        showNotice(
+            "Не удалось сохранить локальный черновик: "
+            + error.message
+        );
+        return;
+    }
+
+    if (!$("applicationForm").checkValidity()) {
+        showNotice(
+            "Незавершённый черновик сохранён в этом браузере",
+            "success"
+        );
+        return;
+    }
+
+    $("applicationForm").requestSubmit();
+});
+
 $("applicationForm").addEventListener("submit", async event => {
 
     event.preventDefault();
@@ -2824,6 +2863,8 @@ $("submitApplicationButton").onclick = async () => {
 };
 
 async function openApplication(id) {
+    jlDrafts.flush();
+    jlDrafts.detach();
 
     try {
 
@@ -2927,245 +2968,1023 @@ async function openApplication(id) {
 }
 
 async function initialize() {
-
     if (!token) return;
 
     try {
-
         const profile = await apiRequest("/me");
 
         showWorkspace(profile);
 
         await loadReferences();
 
-        await loadApplications();
-
         draftOwner = String(
             profile.id || profile.phone || ""
         ).trim();
 
-        if (!(await restoreLocalDraft())) {
-            switchView("list");
-        }
+        jlDrafts.migrate();
+
+        switchView("list");
+
+        await loadApplications();
 
     } catch (error) {
-
         if (token) {
-
             showNotice(error.message);
-
         }
-
     }
-
 }
 
 
-// JLIGA_COACH_RELIABLE_DRAFT_V3
+
+
+// JLIGA_MULTIDRAFTS_REBUILD_V6
 
 let draftOwner = null;
-let restoringDraft = false;
 
-const draftKey = () => draftOwner
-    ? "jliga_coach_unsent_v3_" + draftOwner
-    : null;
+const jlDrafts = (() => {
+    const PREFIX = "jliga_multidrafts_v6_";
 
-function draftSnapshot() {
-    if (
-        !draftKey() ||
-        locked ||
-        $("formView").classList.contains("d-none")
-    ) return null;
+    let current = null;
+    let busy = false;
+    let timer = null;
 
-    const cards = [...$("playersContainer").children];
+    const key = () =>
+        draftOwner ? PREFIX + draftOwner : null;
 
-    return {
-        version: 3,
-        updatedAt: Date.now(),
-        applicationId: applicationId || null,
-        tournamentId: $("tournamentId").value,
-        teamId: $("teamId").value,
+    const makeId = () =>
+        "draft-" +
+        Date.now().toString(36) +
+        "-" +
+        Math.random().toString(36).slice(2, 12);
 
-        coach: {
-            first_name: $("coachFirst").value,
-            last_name: $("coachLast").value,
-            birth_year: $("coachYear").value,
-            photo_url: $("coachPhoto").value
-        },
+    function all() {
+        if (!key()) return [];
 
-        players: cards.map(card => ({
-            existing_player_id:
-                card.dataset.existingId || null,
-            first_name:
-                card.querySelector(".player-first").value,
-            last_name:
-                card.querySelector(".player-last").value,
-            birth_date:
-                card.querySelector(".player-birth").value,
-            position:
-                card.querySelector(".player-position").value,
-            jersey_number:
-                card.querySelector(".player-number").value,
-            photo_url:
-                card.querySelector(".player-photo").value
-        }))
-    };
-}
+        try {
+            const value = JSON.parse(
+                localStorage.getItem(key()) || "[]"
+            );
 
-function persistDraft() {
-    if (restoringDraft) return;
+            return Array.isArray(value)
+                ? value.filter(x =>
+                    x &&
+                    x.id &&
+                    x.data &&
+                    Array.isArray(x.data.players)
+                )
+                : [];
 
-    const snapshot = draftSnapshot();
-    if (!snapshot) return;
-
-    try {
-        localStorage.setItem(
-            draftKey(),
-            JSON.stringify(snapshot)
-        );
-    } catch (error) {
-        console.warn(
-            "Не удалось сохранить локальный черновик:",
-            error
-        );
-    }
-}
-
-function clearLocalDraft() {
-    if (draftKey()) {
-        localStorage.removeItem(draftKey());
-    }
-}
-
-async function restoreLocalDraft() {
-    if (!draftKey()) return false;
-
-    let saved;
-
-    try {
-        saved = JSON.parse(
-            localStorage.getItem(draftKey()) || "null"
-        );
-    } catch {
-        return false;
-    }
-
-    if (
-        !saved ||
-        saved.version !== 3 ||
-        !Array.isArray(saved.players)
-    ) return false;
-
-    restoringDraft = true;
-
-    try {
-        if (saved.applicationId) {
-            try {
-                const current = await apiRequest(
-                    "/applications/" + saved.applicationId
-                );
-                if (!["draft", "revision"].includes(current.status)) {
-                    clearLocalDraft();
-                    return false;
-                }
-            } catch (error) {
-                console.warn("Не удалось проверить черновик", error);
-                return false;
-            }
+        } catch (error) {
+            console.warn(error);
+            return [];
         }
-        applicationId = saved.applicationId || null;
-        locked = false;
+    }
 
-        $("applicationForm").reset();
-        renderAvailableTournaments();
-
-        const id = String(saved.tournamentId || "");
-
-        if (
-            id &&
-            [...$("tournamentId").options].some(
-                option => option.value === id
-            )
-        ) {
-            $("tournamentId").value = id;
-
-            await loadTournamentTeams(
-                id,
-                saved.teamId || null
+    function write(rows) {
+        if (!key()) {
+            throw Error(
+                "Сначала войдите в кабинет тренера"
             );
         }
 
-        const coach = saved.coach || {};
+        localStorage.setItem(
+            key(),
+            JSON.stringify(rows)
+        );
+    }
 
-        $("coachFirst").value =
-            coach.first_name || "";
+    function snapshot() {
+        return {
+            version: 6,
+            applicationId: applicationId || null,
 
-        $("coachLast").value =
-            coach.last_name || "";
+            tournamentId:
+                $("tournamentId").value,
 
-        $("coachYear").value =
-            coach.birth_year || "";
+            teamId:
+                $("teamId").value,
 
-        setCoachPhoto(coach.photo_url || "");
+            coach: {
+                first_name:
+                    $("coachFirst").value,
+
+                last_name:
+                    $("coachLast").value,
+
+                birth_year:
+                    $("coachYear").value,
+
+                photo_url:
+                    $("coachPhoto").value
+            },
+
+            players: [
+                ...$("playersContainer").children
+            ].map(card => ({
+                existing_player_id:
+                    card.dataset.existingId || null,
+
+                first_name:
+                    card.querySelector(
+                        ".player-first"
+                    )?.value || "",
+
+                last_name:
+                    card.querySelector(
+                        ".player-last"
+                    )?.value || "",
+
+                birth_date:
+                    card.querySelector(
+                        ".player-birth"
+                    )?.value || "",
+
+                position:
+                    card.querySelector(
+                        ".player-position"
+                    )?.value || "",
+
+                jersey_number:
+                    card.querySelector(
+                        ".player-number"
+                    )?.value || "",
+
+                photo_url:
+                    card.querySelector(
+                        ".player-photo"
+                    )?.value || ""
+            }))
+        };
+    }
+
+    function save() {
+        clearTimeout(timer);
+
+        if (
+            busy ||
+            !current ||
+            !key() ||
+            locked ||
+            $("formView").classList.contains("d-none")
+        ) {
+            return false;
+        }
+
+        const rows = all();
+
+        const entry = {
+            id: current,
+            updatedAt: Date.now(),
+            data: snapshot()
+        };
+
+        const index = rows.findIndex(
+            x => x.id === current
+        );
+
+        if (index < 0) {
+            rows.unshift(entry);
+        } else {
+            rows[index] = entry;
+        }
+
+        try {
+            write(rows);
+            return true;
+
+        } catch (error) {
+            showNotice(
+                "Черновик не сохранён: " +
+                error.message
+            );
+
+            return false;
+        }
+    }
+
+    function schedule() {
+        if (busy || !current) return;
+
+        clearTimeout(timer);
+
+        timer = setTimeout(
+            save,
+            300
+        );
+    }
+
+    function flush() {
+        clearTimeout(timer);
+        return save();
+    }
+
+    function detach() {
+        clearTimeout(timer);
+        current = null;
+    }
+
+    function finish() {
+        clearTimeout(timer);
+
+        if (!current) return;
+
+        try {
+            write(
+                all().filter(
+                    x => x.id !== current
+                )
+            );
+        } catch (error) {
+            console.warn(error);
+        }
+
+        current = null;
+    }
+
+    function migrate() {
+        if (!draftOwner) return;
+
+        const oldPrefixes = [
+            "jliga_coach_unsent_v3_",
+            "jliga_coach_unsaved_v1_"
+        ];
+
+        for (const prefix of oldPrefixes) {
+            const oldKey = prefix + draftOwner;
+
+            let old;
+
+            try {
+                old = JSON.parse(
+                    localStorage.getItem(oldKey) ||
+                    "null"
+                );
+            } catch {
+                continue;
+            }
+
+            if (
+                !old ||
+                !Array.isArray(old.players)
+            ) {
+                continue;
+            }
+
+            const rows = all();
+
+            if (
+                rows.some(
+                    x => x.migratedFrom === oldKey
+                )
+            ) {
+                continue;
+            }
+
+            rows.push({
+                id: makeId(),
+                migratedFrom: oldKey,
+                updatedAt:
+                    Number(
+                        old.updatedAt ||
+                        old.savedAt
+                    ) || Date.now(),
+                data: old
+            });
+
+            try {
+                write(rows);
+
+                // Старую запись оставляем
+                // как резервную копию.
+            } catch (error) {
+                console.warn(
+                    "Ошибка переноса черновика:",
+                    error
+                );
+            }
+        }
+    }
+
+    function blank() {
+        applicationId = null;
+        locked = false;
+
+        $("applicationForm").reset();
+
+        renderAvailableTournaments();
+        resetTeamSelect();
 
         $("playersContainer").replaceChildren();
 
-        saved.players.slice(0, 25).forEach(
-            player => addPlayer(player)
-        );
+        setCoachPhoto("");
 
-        if (!$("playersContainer").children.length) {
-            addPlayer();
-        }
+        $("formTitle").textContent =
+            "Новая заявка";
 
-        $("formTitle").textContent = applicationId
-            ? "Заявка №" + applicationId
-            : "Новая заявка";
+        $("formStatus").textContent =
+            "Черновик";
 
-        $("formStatus").textContent = "Черновик";
         $("formStatus").className =
             "status-badge status-draft";
 
+        addPlayer();
         setLocked(false);
-        switchView("form");
+    }
 
-        showNotice(
-            "Восстановлена незавершённая заявка " +
-            "после закрытия браузера.",
-            "info"
+    function create() {
+        flush();
+
+        busy = true;
+        detach();
+
+        try {
+            blank();
+
+            current = makeId();
+
+            switchView("form");
+
+        } finally {
+            busy = false;
+        }
+
+        save();
+    }
+
+    async function resume(id) {
+        flush();
+
+        const row = all().find(
+            x => x.id === id
         );
 
-        return true;
+        if (!row) {
+            showNotice(
+                "Черновик не найден"
+            );
+            return;
+        }
 
-    } finally {
-        restoringDraft = false;
+        busy = true;
+        detach();
+
+        try {
+            const data = row.data;
+
+            // Если запись привязана к заявке
+            // в PostgreSQL, проверяем её статус.
+            if (data.applicationId) {
+                const remote = await apiRequest(
+                    "/applications/" +
+                    data.applicationId
+                );
+
+                if (
+                    ![
+                        "draft",
+                        "revision",
+                        "needs_revision"
+                    ].includes(remote.status)
+                ) {
+                    showNotice(
+                        "Заявка уже отправлена " +
+                        "или закрыта. Черновик сохранён."
+                    );
+                    return;
+                }
+            }
+
+            // Очищаем чужие данные перед
+            // восстановлением выбранного черновика.
+            blank();
+
+            applicationId = data.applicationId
+                ? Number(data.applicationId)
+                : null;
+
+            const tournamentId = String(
+                data.tournamentId || ""
+            );
+
+            if (tournamentId) {
+                const select = $("tournamentId");
+
+                if (
+                    ![...select.options].some(
+                        option =>
+                            option.value === tournamentId
+                    )
+                ) {
+                    const tournament =
+                        tournaments.find(
+                            x =>
+                                String(x.id) ===
+                                tournamentId
+                        );
+
+                    select.add(
+                        new Option(
+                            tournament?.name ||
+                            "Турнир #" + tournamentId,
+                            tournamentId
+                        )
+                    );
+                }
+
+                select.value = tournamentId;
+
+                await loadTournamentTeams(
+                    tournamentId,
+                    data.teamId || null
+                );
+            }
+
+            const coach = data.coach || {};
+
+            $("coachFirst").value =
+                coach.first_name || "";
+
+            $("coachLast").value =
+                coach.last_name || "";
+
+            $("coachYear").value =
+                coach.birth_year || "";
+
+            setCoachPhoto(
+                coach.photo_url || ""
+            );
+
+            $("playersContainer").replaceChildren();
+
+            for (
+                const player of data.players.slice(
+                    0,
+                    25
+                )
+            ) {
+                addPlayer(player);
+            }
+
+            if (
+                !$("playersContainer").children.length
+            ) {
+                addPlayer();
+            }
+
+            $("formTitle").textContent =
+                applicationId
+                    ? "Черновик заявки №" +
+                      applicationId
+                    : "Локальный черновик";
+
+            $("formStatus").textContent =
+                "Черновик";
+
+            $("formStatus").className =
+                "status-badge status-draft";
+
+            setLocked(false);
+
+            current = id;
+
+            switchView("form");
+
+        } catch (error) {
+            showNotice(
+                "Ошибка открытия черновика: " +
+                error.message
+            );
+
+        } finally {
+            busy = false;
+        }
     }
+
+    async function remove(id) {
+        if (
+            !confirm(
+                "Удалить этот локальный черновик?"
+            )
+        ) {
+            return;
+        }
+
+        try {
+            write(
+                all().filter(
+                    x => x.id !== id
+                )
+            );
+
+        } catch (error) {
+            showNotice(error.message);
+            return;
+        }
+
+        if (current === id) {
+            detach();
+        }
+
+        await loadApplications();
+    }
+
+    function draw() {
+        migrate();
+
+        const rows = all().sort(
+            (a, b) =>
+                b.updatedAt - a.updatedAt
+        );
+
+        const list = $("applicationsList");
+
+        if (!list) return;
+
+        if ($("countDraft")) {
+            $("countDraft").textContent = String(
+                (
+                    Number(
+                        $("countDraft").textContent
+                    ) || 0
+                ) + rows.length
+            );
+        }
+
+        if ($("countAll")) {
+            $("countAll").textContent = String(
+                (
+                    Number(
+                        $("countAll").textContent
+                    ) || 0
+                ) + rows.length
+            );
+        }
+
+        if (rows.length) {
+            list.querySelector(
+                ".text-center.py-5"
+            )?.remove();
+        }
+
+        list.querySelectorAll(
+            "[data-jl-local-draft]"
+        ).forEach(
+            element => element.remove()
+        );
+
+        for (const row of rows) {
+            const data = row.data;
+
+            const card =
+                document.createElement("div");
+
+            card.dataset.jlLocalDraft =
+                row.id;
+
+            card.className =
+                "border border-primary rounded-3 " +
+                "p-3 mb-3 d-flex flex-wrap " +
+                "align-items-center " +
+                "justify-content-between gap-3";
+
+            const info =
+                document.createElement("div");
+
+            const title =
+                document.createElement("strong");
+
+            title.textContent =
+                "Локальный черновик";
+
+            const subtitle =
+                document.createElement("div");
+
+            subtitle.className =
+                "small text-muted mt-1";
+
+            const tournament = tournaments.find(
+                x =>
+                    String(x.id) ===
+                    String(data.tournamentId)
+            );
+
+            const team = teams.find(
+                x =>
+                    String(x.id) ===
+                    String(data.teamId)
+            );
+
+            subtitle.textContent =
+                (
+                    tournament?.name ||
+                    "Турнир не выбран"
+                ) +
+                " · " +
+                (
+                    team?.name ||
+                    "Команда не выбрана"
+                ) +
+                " · Игроков: " +
+                data.players.length +
+                " · " +
+                new Date(
+                    row.updatedAt
+                ).toLocaleString("ru-RU");
+
+            info.append(
+                title,
+                subtitle
+            );
+
+            const actions =
+                document.createElement("div");
+
+            actions.className =
+                "d-flex gap-2";
+
+            const open =
+                document.createElement("button");
+
+            open.type = "button";
+
+            open.className =
+                "btn btn-primary btn-sm";
+
+            open.textContent =
+                "Продолжить";
+
+            open.onclick = () =>
+                resume(row.id);
+
+            const del =
+                document.createElement("button");
+
+            del.type = "button";
+
+            del.className =
+                "btn btn-outline-danger btn-sm";
+
+            del.textContent =
+                "Удалить";
+
+            del.onclick = () =>
+                remove(row.id);
+
+            actions.append(
+                open,
+                del
+            );
+
+            card.append(
+                info,
+                actions
+            );
+
+            list.prepend(card);
+        }
+    }
+
+    return {
+        save,
+        schedule,
+        flush,
+        detach,
+        create,
+        resume,
+        finish,
+        draw,
+        migrate
+    };
+})();
+
+
+// Сохраняем совместимость с другими
+// обработчиками тренерской панели.
+
+function persistDraft() {
+    jlDrafts.schedule();
 }
+
+function clearLocalDraft() {
+    jlDrafts.finish();
+}
+
+async function restoreLocalDraft() {
+    return false;
+}
+
+
+// Существующий интерфейс заявок
+// остаётся без изменений.
+
+async function loadApplications() {
+    await jlOriginalLoadApplications();
+    jlDrafts.draw();
+}
+
+
+// Автосохранение всех изменений.
 
 $("applicationForm").addEventListener(
     "input",
-    persistDraft
+    jlDrafts.schedule
 );
 
 $("applicationForm").addEventListener(
     "change",
-    persistDraft
+    jlDrafts.schedule
 );
 
 window.addEventListener(
     "pagehide",
-    persistDraft
+    jlDrafts.flush
 );
 
-// Подхватываем асинхронно загруженные фотографии,
-// добавленных игроков и изменения состава.
-setInterval(persistDraft, 1500);
+// Асинхронная загрузка фото также
+// учитывается при сохранении.
+setInterval(
+    jlDrafts.flush,
+    2000
+);
+
+
+// Черновик можно сохранить
+// с незаполненными полями.
+
+$("saveDraftButton").type = "button";
+
+$("saveDraftButton").onclick = () => {
+    if (jlDrafts.save()) {
+        showNotice(
+            "Черновик сохранён в этом браузере",
+            "success"
+        );
+    }
+};
 
 initialize();
 
 </script>
 
     <script src="/static/js/jliga-responsive.js" defer data-jliga-responsive></script>
+
+<script src="/static/js/jliga-coach-similar.js"></script>
+
+<script>
+// JLIGA_RESUME_DRAFT_UNIVERSAL_V2
+(function () {
+  "use strict";
+
+  const el = id => document.getElementById(id);
+
+  const key = () => {
+    try {
+      if (
+        typeof draftKey === "function" &&
+        draftKey()
+      ) return draftKey();
+
+      if (
+        typeof draftStorageKey === "function" &&
+        profileId !== null
+      ) return draftStorageKey();
+    } catch (error) {
+      console.warn(error);
+    }
+    return null;
+  };
+
+  const read = () => {
+    try {
+      const k = key();
+      const draft = k
+        ? JSON.parse(localStorage.getItem(k) || "null")
+        : null;
+
+      return draft &&
+        typeof draft === "object" &&
+        Array.isArray(draft.players)
+          ? draft
+          : null;
+    } catch (error) {
+      console.warn(error);
+      return null;
+    }
+  };
+
+  const persist = () => {
+    if (
+      !key() ||
+      locked ||
+      !el("formView") ||
+      el("formView").classList.contains("d-none")
+    ) return;
+
+    try {
+      const data =
+        typeof collectDraftState === "function"
+          ? collectDraftState()
+          : (
+              typeof draftSnapshot === "function"
+                ? draftSnapshot()
+                : null
+            );
+
+      if (data) {
+        localStorage.setItem(
+          key(),
+          JSON.stringify(data)
+        );
+      }
+    } catch (error) {
+      console.warn("Ошибка сохранения:", error);
+    }
+  };
+
+  const restore = async () => {
+    if (typeof restoreDraftState === "function") {
+      return await restoreDraftState();
+    }
+    if (typeof restoreLocalDraft === "function") {
+      return await restoreLocalDraft();
+    }
+    return false;
+  };
+
+  // Добавляем локальный черновик в список заявок.
+  const originalList = loadApplications;
+
+  loadApplications = async function (...args) {
+    await originalList.apply(this, args);
+
+    const draft = read();
+    if (!draft) return;
+
+    const container = el("applicationsList");
+    if (!container) return;
+
+    const count = Number(
+      el("countDraft")?.textContent
+    ) || 0;
+
+    if (el("countDraft")) {
+      el("countDraft").textContent = String(
+        count + 1
+      );
+    }
+
+    const empty = container.querySelector(
+      ".text-center.py-5"
+    );
+
+    if (empty) empty.remove();
+
+    const card = document.createElement("div");
+    card.id = "jliga-local-draft-resume";
+    card.className =
+      "border border-primary rounded-3 p-3 mb-3 " +
+      "d-flex flex-wrap gap-3 " +
+      "justify-content-between align-items-center";
+
+    const info = document.createElement("div");
+
+    const title = document.createElement("strong");
+    title.textContent =
+      "Незавершённый черновик (сохранён в браузере)";
+
+    const detail = document.createElement("div");
+    detail.className = "small text-muted mt-1";
+
+    const tid = String(draft.tournamentId || "");
+    const teamid = String(draft.teamId || "");
+
+    const tournament =
+      typeof tournaments !== "undefined"
+        ? tournaments.find(
+            x => String(x.id) === tid
+          )
+        : null;
+
+    const team =
+      typeof teams !== "undefined"
+        ? teams.find(
+            x => String(x.id) === teamid
+          )
+        : null;
+
+    detail.textContent =
+      (tournament?.name || "Турнир не выбран") +
+      " · " +
+      (team?.name || "Команда не выбрана") +
+      " · " +
+      draft.players.length +
+      " игроков";
+
+    info.append(title, detail);
+
+    const buttons = document.createElement("div");
+    buttons.className = "d-flex gap-2 flex-wrap";
+
+    const resumeButton =
+      document.createElement("button");
+
+    resumeButton.type = "button";
+    resumeButton.className =
+      "btn btn-primary btn-sm";
+
+    resumeButton.textContent =
+      "Продолжить заполнение";
+
+    resumeButton.onclick = async () => {
+      resumeButton.disabled = true;
+
+      try {
+        if (!(await restore())) {
+          alert(
+            "Черновик не удалось восстановить. " +
+            "Его данные не удалены."
+          );
+        }
+      } catch (error) {
+        alert(
+          "Ошибка восстановления: " +
+          error.message
+        );
+      } finally {
+        resumeButton.disabled = false;
+      }
+    };
+
+    const remove =
+      document.createElement("button");
+
+    remove.type = "button";
+    remove.className =
+      "btn btn-outline-danger btn-sm";
+
+    remove.textContent = "Удалить черновик";
+
+    remove.onclick = async () => {
+      if (!confirm(
+        "Удалить локальный черновик?"
+      )) return;
+
+      const k = key();
+
+      if (k) {
+        localStorage.removeItem(k);
+      }
+
+      await loadApplications();
+    };
+
+    buttons.append(resumeButton, remove);
+    card.append(info, buttons);
+    container.prepend(card);
+  };
+
+  // Кнопка новой заявки больше не стирает черновик.
+  const oldNew = newApplication;
+
+  newApplication = function () {
+    if (read()) {
+      restore().then(ok => {
+        if (!ok) {
+          alert(
+            "Не удалось открыть черновик. " +
+            "Он по-прежнему сохранён."
+          );
+        }
+      }).catch(error => {
+        alert("Ошибка: " + error.message);
+      });
+    } else {
+      oldNew();
+    }
+  };
+
+  if (el("newApplication")) {
+    el("newApplication").onclick = newApplication;
+  }
+
+  if (el("navNew")) {
+    el("navNew").onclick = event => {
+      event.preventDefault();
+      newApplication();
+    };
+  }
+
+  // При возвращении в список сохраняем последние поля.
+  const oldSwitch = switchView;
+
+  switchView = function (view) {
+    if (view === "list") {
+      persist();
+    }
+    return oldSwitch.apply(this, arguments);
+  };
+})();
+</script>
 
 </body>
 

@@ -2511,6 +2511,8 @@ async def admin_tournaments_list(
         selectinload(Tournament.matches).selectinload(Match.away_team)
     )
 
+    stmt = stmt.where(Tournament.season == "2027")
+
     if search:
         stmt = stmt.where(Tournament.name.ilike(f"%{search}%"))
     if season:
@@ -2554,7 +2556,7 @@ async def admin_tournaments_list(
             match_item.local_match_date = to_local_time(match_item.match_date)
 
     seasons_result = await db.execute(
-        select(Tournament.season).distinct().order_by(Tournament.season.desc())
+        select(Tournament.season).where(Tournament.season == "2027").distinct().order_by(Tournament.season.desc())
     )
     available_seasons = [s[0] for s in seasons_result.all() if s[0]]
 
@@ -2907,7 +2909,7 @@ async def admin_matches_list(
 
     now = datetime.now(timezone.utc)
 
-    stmt = select(Match).join(Tournament).options(
+    stmt = select(Match).join(Tournament).where(Tournament.season == "2027").options(
         selectinload(Match.home_team),
         selectinload(Match.away_team),
         selectinload(Match.tournament)
@@ -2979,7 +2981,7 @@ async def admin_matches_list(
     for m in matches:
         m.local_match_date = to_local_time(m.match_date)
 
-    tournaments = (await db.execute(select(Tournament).order_by(Tournament.name))).scalars().all()
+    tournaments = (await db.execute(select(Tournament).where(Tournament.season == "2027").order_by(Tournament.name))).scalars().all()
 
     return await render_page(request, db, "admin_matches.html", context={
         "user": user,
@@ -2993,7 +2995,7 @@ async def admin_matches_list(
 
 
 @router.get("/admin/matches/create")
-async def admin_match_create_form(request: Request, db: AsyncSession = Depends(get_db)):
+async def admin_match_create_form(request: Request, tournament_id: int | None = None, db: AsyncSession = Depends(get_db)):
     user = await get_admin_from_cookie(request, db)
     if isinstance(user, RedirectResponse): return user
 
@@ -3005,6 +3007,7 @@ async def admin_match_create_form(request: Request, db: AsyncSession = Depends(g
     tournaments = (
         await db.execute(
             select(Tournament)
+            .where(Tournament.season == "2027")
             .where(
                 Tournament.status.in_([
                     TournamentStatus.ACTIVE,
@@ -3019,12 +3022,23 @@ async def admin_match_create_form(request: Request, db: AsyncSession = Depends(g
         )
     ).scalars().all()
 
-    teams = (await db.execute(select(Team).order_by(Team.name))).scalars().all()
+    selected = next((t for t in tournaments if t.id == tournament_id), None)
+    if selected is None and tournament_id is not None:
+        raise HTTPException(404, 'Турнир для создания матча недоступен')
+    if selected is None and len(tournaments) == 1:
+        selected = tournaments[0]
+    teams = []
+    if selected is not None:
+        teams = (await db.scalars(
+            select(Team).join(TournamentTeam, TournamentTeam.team_id == Team.id)
+            .where(TournamentTeam.tournament_id == selected.id)
+            .order_by(Team.name.asc())
+        )).all()
     stadiums = await crud_stadium.get_multi(db, limit=100)
 
     return await render_page(request, db, "admin_match_form.html", context={
         "user": user, "match": None, "tournaments": tournaments,
-        "teams": teams, "stadiums": stadiums, "statuses": MatchStatus
+        "teams": teams, "stadiums": stadiums, "statuses": MatchStatus, "selected_tournament_id": selected.id if selected else None
     })
 
 
@@ -3038,6 +3052,8 @@ async def admin_match_create(
 ):
     user = await get_admin_from_cookie(request, db)
     if isinstance(user, RedirectResponse): return user
+
+    await jliga_require_match_participants(db, tournament_id, home_team_id, away_team_id)
 
     if home_team_id == away_team_id:
         raise HTTPException(status_code=400, detail="Команда не может играть сама с собой")
@@ -3124,6 +3140,8 @@ async def admin_match_edit(
     match = await crud_match.get(db, match_id)
     if not match:
         return RedirectResponse(url="/admin/matches", status_code=303)
+
+    await jliga_require_match_participants(db, tournament_id, home_team_id, away_team_id)
 
     if home_team_id == away_team_id:
         raise HTTPException(status_code=400, detail="Команда не может играть сама с собой")
@@ -6425,4 +6443,43 @@ async def admin_delete_registration_player(
     )
 
 
+
+
+# JLIGA_2027_MATCH_SIMILAR_V1
+
+@router.get('/admin/api/tournament-participants/{tournament_id}')
+async def jliga_match_eligible_teams(
+    tournament_id: int,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    admin = await get_admin_from_cookie(request, db)
+    if isinstance(admin, RedirectResponse):
+        raise HTTPException(status_code=401, detail='Требуется авторизация')
+    tournament = await db.get(Tournament, tournament_id)
+    if tournament is None:
+        raise HTTPException(status_code=404, detail='Турнир не найден')
+    teams = (await db.scalars(
+        select(Team)
+        .join(TournamentTeam, TournamentTeam.team_id == Team.id)
+        .where(TournamentTeam.tournament_id == tournament_id)
+        .order_by(Team.name.asc())
+    )).all()
+    return [{'id': team.id, 'name': team.name} for team in teams]
+
+
+async def jliga_require_match_participants(db: AsyncSession, tournament_id: int,
+                                           home_team_id: int, away_team_id: int) -> None:
+    tournament = await db.get(Tournament, tournament_id)
+    if tournament is None:
+        raise HTTPException(422, 'Выбранный турнир не существует')
+    if home_team_id == away_team_id:
+        raise HTTPException(422, 'Хозяева и гости должны различаться')
+    ids = set((await db.scalars(
+        select(TournamentTeam.team_id)
+        .where(TournamentTeam.tournament_id == tournament_id)
+        .where(TournamentTeam.team_id.in_([home_team_id, away_team_id]))
+    )).all())
+    if ids != {home_team_id, away_team_id}:
+        raise HTTPException(422, 'Обе команды должны быть участниками выбранного турнира')
 
