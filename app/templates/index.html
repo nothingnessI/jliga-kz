@@ -1,3 +1,4 @@
+{# JLIGA_HOME_LIVE_ZERO_V1 #}
 {# JLIGA_SCORE_NONE_FIX_V1 #}
 {% extends "base.html" %}
 
@@ -100,7 +101,7 @@
                                         <span class="fw-bold text-dark text-truncate" style="font-size: 14px;">{{ match.home_team.name }}</span>
                                     </div>
                                     <span class="score-box {% if match.home_score is not none and match.away_score is not none and (match.home_score is not none and match.home_score > match.away_score) %}winner{% elif match.home_score is not none and match.away_score is not none and (match.home_score == match.away_score and match.home_score is not none) %}draw{% endif %}">
-                                        {{ match.home_score if match.home_score is not none else '-' }}
+                                        {{ (0 if match.status.value|lower == 'live' and match.home_score is none else (match.home_score if match.home_score is not none else '-')) }}
                                     </span>
                                 </div>
                                 <div class="d-flex justify-content-between align-items-center p-2 px-3">
@@ -109,7 +110,7 @@
                                         <span class="fw-bold text-dark text-truncate" style="font-size: 14px;">{{ match.away_team.name }}</span>
                                     </div>
                                     <span class="score-box {% if match.home_score is not none and match.away_score is not none and (match.away_score is not none and match.away_score > match.home_score) %}winner{% elif match.home_score is not none and match.away_score is not none and (match.away_score == match.home_score and match.away_score is not none) %}draw{% endif %}">
-                                        {{ match.away_score if match.away_score is not none else '-' }}
+                                        {{ (0 if match.status.value|lower == 'live' and match.away_score is none else (match.away_score if match.away_score is not none else '-')) }}
                                     </span>
                                 </div>
                             </div>

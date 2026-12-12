@@ -1,3 +1,4 @@
+{# JLIGA_MATCH_LIVE_ZERO_FOOTBALL_V2 #}
 {% extends "base.html" %}
 
 {% block content %}
@@ -39,11 +40,11 @@
                 <div class="col-4">
                     <div class="d-flex justify-content-center align-items-center gap-1 gap-md-2">
                         <h1 class="fw-bold mb-0 hero-score" style="font-family: 'Roboto Condensed', sans-serif;">
-                            {{ match.home_score if match.home_score is not none else '-' }}
+                            {{ match.home_score if match.home_score is not none else (0 if match.status.value|lower == 'live' else '-') }}
                         </h1>
                         <h2 class="mb-0 text-white-50 hero-score-divider">:</h2>
                         <h1 class="fw-bold mb-0 hero-score" style="font-family: 'Roboto Condensed', sans-serif;">
-                            {{ match.away_score if match.away_score is not none else '-' }}
+                            {{ match.away_score if match.away_score is not none else (0 if match.status.value|lower == 'live' else '-') }}
                         </h1>
                     </div>
 
@@ -58,10 +59,10 @@
                     </div>
 
                     <div class="mt-2 mt-md-3">
-                        {% if match.status.value|lower == 'finished' or (match.home_score is not none and match.away_score is not none) %}
-                            <span class="badge bg-success px-2 px-md-4 py-1 py-md-2 text-uppercase fw-bold" style="font-size: 11px;">Завершён</span>
-                        {% elif match.status.value|lower == 'live' %}
+                        {% if match.status.value|lower == 'live' %}
                             <span class="badge bg-danger px-2 px-md-4 py-1 py-md-2 text-uppercase fw-bold" style="font-size: 11px;"><i class="bi bi-broadcast me-1"></i> LIVE</span>
+                        {% elif match.status.value|lower == 'finished' or (match.home_score is not none and match.away_score is not none) %}
+                            <span class="badge bg-success px-2 px-md-4 py-1 py-md-2 text-uppercase fw-bold" style="font-size: 11px;">Завершён</span>
                         {% elif match.status.value|lower == 'cancelled' %}
                             <span class="badge bg-warning text-dark px-2 px-md-4 py-1 py-md-2 text-uppercase fw-bold" style="font-size: 11px;">Отменён</span>
                         {% else %}
@@ -281,9 +282,9 @@
                             <div class="bar-event-dot" style="left: {{ left_pos }}%;">
                                 <div class="bar-event-line"></div>
                                 <div class="bar-event-icon">
-                                    {% if e.event_type.value|lower == 'goal' %} <i class="bi bi-dribbble text-dark"></i>
-                                    {% elif e.event_type.value|lower == 'penalty_goal' %} <i class="bi bi-dribbble text-primary"></i>
-                                    {% elif e.event_type.value|lower == 'own_goal' %} <i class="bi bi-dribbble text-danger"></i>
+                                    {% if e.event_type.value|lower == 'goal' %} <span class="jl-football-symbol text-dark" role="img" aria-label="Футбольный мяч">⚽</span>
+                                    {% elif e.event_type.value|lower == 'penalty_goal' %} <span class="jl-football-symbol text-primary" role="img" aria-label="Футбольный мяч">⚽</span>
+                                    {% elif e.event_type.value|lower == 'own_goal' %} <span class="jl-football-symbol text-danger" role="img" aria-label="Футбольный мяч">⚽</span>
                                     {% elif e.event_type.value|lower == 'yellow_card' %} <span class="card-rect bg-warning" style="width: 10px; height: 14px;"></span>
                                     {% elif e.event_type.value|lower == 'red_card' %} <span class="card-rect bg-danger" style="width: 10px; height: 14px;"></span>
                                     {% endif %}
@@ -338,9 +339,9 @@
                                                 </div>
 
                                                 <div class="event-icon">
-                                                    {% if e.event_type.value|lower == 'goal' %} <i class="bi bi-dribbble fs-4 text-dark"></i>
-                                                    {% elif e.event_type.value|lower == 'penalty_goal' %} <i class="bi bi-dribbble fs-4 text-primary"></i>
-                                                    {% elif e.event_type.value|lower == 'own_goal' %} <i class="bi bi-dribbble fs-4 text-danger"></i>
+                                                    {% if e.event_type.value|lower == 'goal' %} <span class="jl-football-symbol fs-4 text-dark" role="img" aria-label="Футбольный мяч">⚽</span>
+                                                    {% elif e.event_type.value|lower == 'penalty_goal' %} <span class="jl-football-symbol fs-4 text-primary" role="img" aria-label="Футбольный мяч">⚽</span>
+                                                    {% elif e.event_type.value|lower == 'own_goal' %} <span class="jl-football-symbol fs-4 text-danger" role="img" aria-label="Футбольный мяч">⚽</span>
                                                     {% elif e.event_type.value|lower == 'yellow_card' %} <span class="card-rect bg-warning"></span>
                                                     {% elif e.event_type.value|lower == 'red_card' %} <span class="card-rect bg-danger"></span>
                                                     {% endif %}
@@ -357,9 +358,9 @@
                                         <div class="event-side away-side {% if e.team_id != match.away_team_id %}d-none d-md-flex{% endif %}">
                                             {% if e.team_id == match.away_team_id %}
                                                 <div class="event-icon">
-                                                    {% if e.event_type.value|lower == 'goal' %} <i class="bi bi-dribbble fs-4 text-dark"></i>
-                                                    {% elif e.event_type.value|lower == 'penalty_goal' %} <i class="bi bi-dribbble fs-4 text-primary"></i>
-                                                    {% elif e.event_type.value|lower == 'own_goal' %} <i class="bi bi-dribbble fs-4 text-danger"></i>
+                                                    {% if e.event_type.value|lower == 'goal' %} <span class="jl-football-symbol fs-4 text-dark" role="img" aria-label="Футбольный мяч">⚽</span>
+                                                    {% elif e.event_type.value|lower == 'penalty_goal' %} <span class="jl-football-symbol fs-4 text-primary" role="img" aria-label="Футбольный мяч">⚽</span>
+                                                    {% elif e.event_type.value|lower == 'own_goal' %} <span class="jl-football-symbol fs-4 text-danger" role="img" aria-label="Футбольный мяч">⚽</span>
                                                     {% elif e.event_type.value|lower == 'yellow_card' %} <span class="card-rect bg-warning"></span>
                                                     {% elif e.event_type.value|lower == 'red_card' %} <span class="card-rect bg-danger"></span>
                                                     {% endif %}
@@ -462,9 +463,9 @@
                                         <div class="text-center mb-4 w-100">
                                             <span class="badge bg-dark rounded-pill mb-1" style="font-size: 11px;">{{ e.minute }}'</span>
                                             <div class="fs-5 mb-1">
-                                                {% if e.event_type.value|lower == 'goal' %}<i class="bi bi-dribbble text-dark" title="Гол"></i>
-                                                {% elif e.event_type.value|lower == 'penalty_goal' %}<i class="bi bi-dribbble text-primary" title="Пенальти"></i>
-                                                {% elif e.event_type.value|lower == 'own_goal' %}<i class="bi bi-dribbble text-danger" title="Автогол"></i>
+                                                {% if e.event_type.value|lower == 'goal' %}<span class="jl-football-symbol text-dark" title="Гол" role="img" aria-label="Футбольный мяч">⚽</span>
+                                                {% elif e.event_type.value|lower == 'penalty_goal' %}<span class="jl-football-symbol text-primary" title="Пенальти" role="img" aria-label="Футбольный мяч">⚽</span>
+                                                {% elif e.event_type.value|lower == 'own_goal' %}<span class="jl-football-symbol text-danger" title="Автогол" role="img" aria-label="Футбольный мяч">⚽</span>
                                                 {% elif e.event_type.value|lower == 'yellow_card' %}<span class="d-inline-block bg-warning rounded" style="width: 12px; height: 16px;" title="Жёлтая"></span>
                                                 {% elif e.event_type.value|lower == 'red_card' %}<span class="d-inline-block bg-danger rounded" style="width: 12px; height: 16px;" title="Красная"></span>
                                                 {% endif %}

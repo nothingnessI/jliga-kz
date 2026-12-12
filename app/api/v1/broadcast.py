@@ -145,6 +145,7 @@ def create_broadcast_router(
         )
 
         if match:
+            result["match_status"] = getattr(match.status, "value", str(match.status))
             for side in ("home", "away"):
                 team = getattr(
                     match,
@@ -451,6 +452,70 @@ def create_broadcast_router(
         )
 
         return result
+
+
+    # JLIGA_FINISH_MATCH_STUDIO_V2
+    @router.post("/sessions/{session_id}/finish-match")
+    async def finish_match_from_studio(
+        session_id: int,
+        db: AsyncSession = Depends(get_db),
+        operator: Any = Depends(require_operator),
+    ):
+        from app.models.enums import MatchStatus
+
+        try:
+            session = await BroadcastService.get_session(
+                db, session_id, for_update=True,
+            )
+            match = await db.scalar(
+                select(Match)
+                .where(Match.id == session.match_id)
+                .with_for_update()
+            )
+            if match is None:
+                raise HTTPException(404, "Матч не найден")
+            if match.status == MatchStatus.CANCELLED:
+                raise HTTPException(
+                    409, "Отменённый матч нельзя завершить"
+                )
+
+            if session.phase != "FINISHED":
+                command = BroadcastCommandRequest(
+                    action="SET_PHASE",
+                    payload={"phase": "FINISHED"},
+                    expected_revision=session.revision,
+                )
+                await BroadcastService.execute_command(
+                    db=db,
+                    session_id=session_id,
+                    command=command,
+                    operator_id=getattr(operator, "id", None),
+                )
+
+            session.clock_running = False
+            session.clock_started_at = None
+            match.status = MatchStatus.FINISHED
+
+            if match.home_score is None:
+                match.home_score = 0
+            if match.away_score is None:
+                match.away_score = 0
+
+            session.home_score = match.home_score
+            session.away_score = match.away_score
+
+            await db.flush()
+            response = await full_state(db, session)
+            await db.commit()
+
+        except Exception:
+            await db.rollback()
+            raise
+
+        await broadcast_realtime.broadcast_state(
+            session_id, response
+        )
+        return response
 
     @router.put("/sessions/{session_id}/display")
     async def update_display(

@@ -1,668 +1,366 @@
 
 # -*- coding: utf-8 -*-
-"""J-Liga: умные подсказки игроков и инструкция тренерам."""
+"""Добавляет кнопку завершения матча в J-Liga Broadcast Studio."""
 
 from pathlib import Path
 from datetime import datetime
 import ast
 import os
 import re
-import shutil
 import subprocess
+import shutil
 import sys
 import tempfile
 import uuid
 
-ROOT = Path(__file__).resolve().parent
-MARK = "JLIGA_SMART_HINTS_SAFE_V2"
+MARK = 'JLIGA_FINISH_MATCH_STUDIO_V2'
 
-API = r'''
+ROUTE = '''
+    # JLIGA_FINISH_MATCH_STUDIO_V2
+    @router.post("/sessions/{session_id}/finish-match")
+    async def finish_match_from_studio(
+        session_id: int,
+        db: AsyncSession = Depends(get_db),
+        operator: Any = Depends(require_operator),
+    ):
+        from app.models.enums import MatchStatus
 
-# JLIGA_SMART_HINTS_SAFE_V2
-@router.get("/players/smart-hints")
-async def jliga_smart_player_hints(
-    first: str = Query(default="", max_length=100),
-    last: str = Query(default="", max_length=100),
-    q: str = Query(default="", max_length=100),
-    birth_date: str = Query(default="", max_length=10),
-    coach: User = Depends(get_current_coach),
-    db: AsyncSession = Depends(get_db),
-):
-    from datetime import date as _date
-    from difflib import SequenceMatcher
-
-    def norm(s):
-        return " ".join(
-            (s or "").casefold().replace("ё", "е").split()
-        )
-
-    f, l, query = norm(first), norm(last), norm(q)
-
-    birthday = None
-    if birth_date:
         try:
-            birthday = _date.fromisoformat(birth_date)
-        except ValueError:
-            raise HTTPException(422, "Неверная дата рождения")
-
-    tokens = [
-        s for s in (f, l, *query.split())
-        if len(s) >= 2
-    ]
-
-    if not tokens and birthday is None:
-        return []
-
-    conditions = []
-
-    if birthday is not None:
-        conditions.append(
-            Player.date_of_birth == birthday
-        )
-
-    for token in tokens:
-        escaped = (
-            token[:45]
-            .replace("\\", "\\\\")
-            .replace("%", "\\%")
-            .replace("_", "\\_")
-        )
-
-        mask = "%" + escaped + "%"
-
-        conditions.extend([
-            Player.first_name.ilike(mask, escape="\\"),
-            Player.last_name.ilike(mask, escape="\\"),
-        ])
-
-    candidates = list(
-        (await db.scalars(
-            select(Player)
-            .where(or_(*conditions))
-            .limit(2500)
-        )).all()
-    )
-
-    # Дополнительный поиск при опечатках.
-    if tokens and len(candidates) < 15:
-        extra = (
-            await db.scalars(
-                select(Player)
-                .order_by(Player.id.desc())
-                .limit(3000)
+            session = await BroadcastService.get_session(
+                db, session_id, for_update=True,
             )
-        ).all()
-
-        ids = {x.id for x in candidates}
-
-        candidates.extend(
-            p for p in extra
-            if p.id not in ids
-        )
-
-    def sim(a, b):
-        if not a or not b:
-            return 0.0
-
-        return SequenceMatcher(None, a, b).ratio()
-
-    found = []
-
-    for p in candidates:
-        pf = norm(p.first_name)
-        pl = norm(p.last_name)
-
-        sf = sim(f, pf)
-        sl = sim(l, pl)
-
-        qt = max(
-            [sim(t, pf) for t in query.split()]
-            + [sim(t, pl) for t in query.split()]
-            + [0]
-        )
-
-        same_date = (
-            birthday is not None
-            and p.date_of_birth == birthday
-        )
-
-        full = max(
-            sim(query, pf + " " + pl),
-            sim(query, pl + " " + pf),
-        )
-
-        score = (
-            sf * 35
-            + sl * 35
-            + max(qt * 38, full * 60)
-        )
-
-        if same_date:
-            score += 50
-        elif birthday is not None:
-            score -= 10
-
-        same_f = bool(f) and sf > 0.92
-        same_l = bool(l) and sl > 0.92
-
-        if same_date and same_f and same_l:
-            reason = "Совпадают ФИО и дата рождения"
-            score += 80
-
-        elif same_date and same_l and bool(f):
-            reason = (
-                "Совпали фамилия и дата рождения — "
-                "проверьте имя"
+            match = await db.scalar(
+                select(Match)
+                .where(Match.id == session.match_id)
+                .with_for_update()
             )
-            score += 55
+            if match is None:
+                raise HTTPException(404, "Матч не найден")
+            if match.status == MatchStatus.CANCELLED:
+                raise HTTPException(
+                    409, "Отменённый матч нельзя завершить"
+                )
 
-        elif same_date and same_f and bool(l):
-            reason = (
-                "Совпали имя и дата рождения — "
-                "проверьте фамилию"
-            )
-            score += 55
+            if session.phase != "FINISHED":
+                command = BroadcastCommandRequest(
+                    action="SET_PHASE",
+                    payload={"phase": "FINISHED"},
+                    expected_revision=session.revision,
+                )
+                await BroadcastService.execute_command(
+                    db=db,
+                    session_id=session_id,
+                    command=command,
+                    operator_id=getattr(operator, "id", None),
+                )
 
-        elif same_f and same_l and birthday is not None:
-            reason = (
-                "Совпадает ФИО — "
-                "проверьте дату рождения"
-            )
-            score += 50
+            session.clock_running = False
+            session.clock_started_at = None
+            match.status = MatchStatus.FINISHED
 
-        elif same_date:
-            reason = (
-                "Совпала дата рождения — "
-                "внимательно сверьте ФИО"
-            )
+            if match.home_score is None:
+                match.home_score = 0
+            if match.away_score is None:
+                match.away_score = 0
 
-        elif max(sf, sl, qt, full) >= 0.69:
-            reason = (
-                "Похожее написание — "
-                "проверьте данные игрока"
-            )
+            session.home_score = match.home_score
+            session.away_score = match.away_score
 
-        else:
-            continue
+            await db.flush()
+            response = await full_state(db, session)
+            await db.commit()
 
-        found.append((score, p, reason))
+        except Exception:
+            await db.rollback()
+            raise
 
-    found.sort(
-        key=lambda x: (-x[0], x[1].id)
-    )
+        await broadcast_realtime.broadcast_state(
+            session_id, response
+        )
+        return response
 
-    return [
-        {
-            "id": p.id,
-            "first_name": p.first_name,
-            "last_name": p.last_name,
-            "birth_date": (
-                p.date_of_birth.isoformat()
-                if p.date_of_birth else None
-            ),
-            "position": enum_value(p.position),
-            "photo_url": p.photo_url,
-            "reason": reason,
-        }
-        for _, p, reason in found[:12]
-    ]
 '''
 
-GUIDE = '''
-<details id="jl-smart-guide"
-         class="mb-3 p-3 rounded"
-         style="background:#edf4ff;border:1px solid #b8d4ff"
-         open>
-  <summary style="cursor:pointer;font-weight:700;color:#174d96">
-    Как найти игрока в базе — инструкция для тренера
-  </summary>
+BUTTON = '''
+                <!-- JLIGA_FINISH_MATCH_STUDIO_V2 -->
+                <button
+                    type="button"
+                    id="jligaFinishMatch"
+                    class="btn wide spaced red"
+                    style="
+                        margin-top:12px;
+                        background:#a42d33;
+                        border-color:#a42d33
+                    "
+                >
+                    ■ Завершить матч
+                </button>
 
-  <div class="mt-3">
-    <p>
-      <strong>
-        Перед добавлением нового игрока проверьте базу!
-      </strong>
-      Поиск помогает даже при ошибках в написании.
-    </p>
-
-    <ol>
-      <li>
-        Введите имя или фамилию в поле
-        «Найти существующего игрока».
-      </li>
-      <li>
-        Заполните имя, фамилию и
-        <strong>дату рождения</strong> ниже.
-        Подсказки обновятся автоматически.
-      </li>
-      <li>
-        Если ошиблись в имени — ищите по фамилии
-        и дате рождения. Если в фамилии —
-        по имени и дате рождения.
-      </li>
-      <li>
-        Сообщение «Совпали фамилия и дата рождения»
-        означает, что имя необходимо перепроверить.
-      </li>
-      <li>
-        Сравните ФИО и дату с документами игрока.
-        Нажмите на подходящего кандидата,
-        затем заполните номер, позицию и фотографию.
-      </li>
-    </ol>
-
-    <p class="mb-0 text-danger">
-      <strong>Важно:</strong>
-      похожее написание не доказывает,
-      что это тот же игрок. Не выбирайте чужую карточку.
-    </p>
-  </div>
-</details>
+                <div class="hint">
+                    Завершает официальный матч в базе данных
+                    после подтверждения.
+                </div>
 '''
 
 JS = r'''
-<script>
-// JLIGA_SMART_HINTS_SAFE_V2
-(() => {
-    "use strict";
+// JLIGA_FINISH_MATCH_STUDIO_V2
+let jligaFinishBusy = false;
 
-    const timers = new WeakMap();
-    const versions = new WeakMap();
-
-    function field(card, selector) {
-        return (
-            card.querySelector(selector)?.value?.trim()
-            || ""
-        );
-    }
-
-    function pane(card) {
-        let element = card.querySelector(
-            ".jl-smart-results"
-        );
-
-        if (element) return element;
-
-        element = document.createElement("div");
-
-        element.className =
-            "jl-smart-results mt-2 border rounded d-none";
-
-        element.style.cssText =
-            "background:white;" +
-            "max-height:310px;overflow:auto;";
-
-        const old = card.querySelector(
-            ".search-results"
-        );
-
-        (
-            old ||
-            card.querySelector(".player-search")
-        ).after(element);
-
-        return element;
-    }
-
-    function choose(card, player) {
-        const search = card.querySelector(
-            ".player-search"
-        );
-
-        const oldResults = card.querySelector(
-            ".search-results"
-        );
-
-        if (!search || !oldResults) return;
-
-        const fields = [
-            [".player-first", player.first_name],
-            [".player-last", player.last_name],
-            [".player-birth", player.birth_date],
-        ];
-
-        for (const [selector, value] of fields) {
-            const input = card.querySelector(selector);
-
-            if (input) {
-                input.value = value || "";
-            }
-        }
-
-        // Сохраняем связь с игроком из базы.
-        card.dataset.existingId = String(player.id);
-
-        const position = card.querySelector(
-            ".player-position"
-        );
-
+$("jligaFinishMatch").addEventListener(
+    "click",
+    async () => {
         if (
-            position &&
-            !position.value &&
-            player.position
-        ) {
-            position.value = player.position;
-        }
-
-        // Не перезаписываем фото, если тренер
-        // уже добавил новое.
-        const photo = card.querySelector(
-            ".player-photo"
-        );
-
-        if (
-            photo &&
-            !photo.value &&
-            player.photo_url
-        ) {
-            photo.value = player.photo_url;
-
-            const preview = card.querySelector(
-                ".player-photo-preview"
-            );
-
-            const empty = card.querySelector(
-                ".player-photo-placeholder"
-            );
-
-            if (preview) {
-                preview.src = player.photo_url;
-                preview.classList.remove("d-none");
-            }
-
-            empty?.classList.add("d-none");
-        }
-
-        // Запрещаем изменять личность
-        // выбранного существующего игрока.
-        for (const selector of [
-            ".player-first",
-            ".player-last",
-            ".player-birth"
-        ]) {
-            const input = card.querySelector(selector);
-
-            if (input) {
-                input.readOnly = true;
-            }
-        }
-
-        const note = card.querySelector(
-            ".existing-note"
-        );
-
-        if (note) {
-            note.textContent =
-                "Выбран игрок из базы (ID " +
-                player.id +
-                "). ФИО и дату рождения менять нельзя.";
-        }
-
-        search.value = "";
-        oldResults.classList.add("d-none");
-        pane(card).classList.add("d-none");
-
-        if (typeof persistDraft === "function") {
-            persistDraft();
-        }
-    }
-
-    async function run(card) {
-        if (
-            !card.isConnected ||
-            card.dataset.existingId
+            jligaFinishBusy ||
+            commandBusy ||
+            eventBusy
         ) return;
 
-        const first = field(card, ".player-first");
-        const last = field(card, ".player-last");
-        const q = field(card, ".player-search");
-        const birth_date = field(
-            card,
-            ".player-birth"
-        );
+        if (!window.confirm(
+            "Завершить официальный матч? " +
+            "Таймер остановится, статус станет «Завершён», " +
+            "добавление событий будет закрыто."
+        )) return;
 
-        const box = pane(card);
+        const button = $("jligaFinishMatch");
 
-        if (
-            !birth_date &&
-            ![first, last, q].some(s => s.length >= 2)
-        ) {
-            box.classList.add("d-none");
-            return;
-        }
-
-        const version = (
-            versions.get(card) || 0
-        ) + 1;
-
-        versions.set(card, version);
+        jligaFinishBusy = true;
+        button.disabled = true;
 
         try {
-            const params = new URLSearchParams({
-                first,
-                last,
-                q,
-                birth_date
-            });
-
-            const data = await apiRequest(
-                "/players/smart-hints?" +
-                params.toString()
+            const updated = await api(
+                `${BASE}/finish-match`,
+                {
+                    method: "POST"
+                }
             );
 
-            if (
-                !card.isConnected ||
-                versions.get(card) !== version ||
-                card.dataset.existingId
-            ) return;
+            applyState(updated);
 
-            box.replaceChildren();
+            button.disabled = true;
+            button.textContent = "✓ Матч завершён";
 
-            if (!data.length) {
-                const empty = document.createElement(
-                    "div"
-                );
-
-                empty.className =
-                    "p-2 text-muted small";
-
-                empty.textContent =
-                    "Похожих игроков не найдено. " +
-                    "Проверьте другие варианты написания.";
-
-                box.append(empty);
-            }
-
-            for (const player of data) {
-                const button = document.createElement(
-                    "button"
-                );
-
-                button.type = "button";
-
-                button.className =
-                    "btn btn-light w-100 text-start " +
-                    "border-bottom rounded-0";
-
-                const name = document.createElement(
-                    "strong"
-                );
-
-                name.textContent =
-                    player.last_name + " " +
-                    player.first_name + " · " +
-                    (
-                        player.birth_date ||
-                        "дата неизвестна"
-                    );
-
-                const reason = document.createElement(
-                    "span"
-                );
-
-                reason.className =
-                    "d-block text-muted small";
-
-                reason.textContent = player.reason;
-
-                button.append(name, reason);
-
-                button.addEventListener(
-                    "click",
-                    () => choose(card, player)
-                );
-
-                box.append(button);
-            }
-
-            box.classList.remove("d-none");
+            statusMessage(
+                "Матч завершён. Статус сохранён в базе данных."
+            );
 
         } catch (error) {
-            if (
-                versions.get(card) !== version
-            ) return;
+            button.disabled = false;
 
-            box.textContent =
-                "Не удалось получить подсказки: " +
-                error.message;
+            statusMessage(
+                "Ошибка завершения: " + error.message,
+                true
+            );
 
-            box.classList.remove("d-none");
+        } finally {
+            jligaFinishBusy = false;
         }
     }
+);
+'''
 
-    function schedule(card) {
-        clearTimeout(timers.get(card));
+STATE_JS = '''
+    // JLIGA_FINISH_MATCH_STUDIO_V2
+    // Актуальный статус из PostgreSQL.
+    const jligaFinishButton = $("jligaFinishMatch");
 
-        timers.set(
-            card,
-            setTimeout(() => run(card), 350)
-        );
+    if (jligaFinishButton) {
+        const finished =
+            String(
+                next.match_status || ""
+            ).toUpperCase() === "FINISHED";
+
+        jligaFinishButton.disabled = finished;
+
+        jligaFinishButton.textContent = finished
+            ? "✓ Матч завершён"
+            : "■ Завершить матч";
     }
-
-    document.addEventListener("input", event => {
-        if (!event.target.matches(
-            ".player-first," +
-            ".player-last," +
-            ".player-birth," +
-            ".player-search"
-        )) return;
-
-        const card = event.target.closest(
-            ".player-card"
-        );
-
-        if (card) schedule(card);
-    });
-
-    document.addEventListener("change", event => {
-        if (!event.target.matches(
-            ".player-first," +
-            ".player-last," +
-            ".player-birth"
-        )) return;
-
-        const card = event.target.closest(
-            ".player-card"
-        );
-
-        if (card) schedule(card);
-    });
-})();
-</script>
 '''
 
 
-def patch_api(source):
+def patch_backend(source):
     if MARK in source:
         return source
 
-    # Никакой зависимости от /players/search.
-    # Новый маршрут добавляем отдельно.
-    if re.search(
-        r"""@router\.get\s*\(\s*["']/players/smart-hints["']""",
-        source,
-    ):
+    if '"/sessions/{session_id}/finish-match"' in source:
         raise RuntimeError(
-            "Маршрут /players/smart-hints уже существует "
-            "без метки. Не перезаписываю его."
+            "Маршрут завершения уже существует. "
+            "Проверь его вручную."
         )
 
-    required = [
-        "router",
-        "get_current_coach",
-        "Player",
-        "select",
-        "or_",
-        "enum_value",
-        "Query",
-    ]
+    # Находим границы функции full_state().
+    start_match = re.search(
+        r'(?m)^    async def full_state\s*\(',
+        source
+    )
 
-    missing = [
-        item for item in required
-        if item not in source
-    ]
-
-    if missing:
+    if not start_match:
         raise RuntimeError(
-            "coach.py: не найдены зависимости: " +
-            ", ".join(missing)
+            "Не найдена функция full_state()."
         )
 
-    result = source.rstrip() + "\n" + API + "\n"
+    remaining = source[start_match.end():]
 
-    ast.parse(result)
+    end_match = re.search(
+        r'(?m)^    @router\.'
+        r'(?:get|post|put|delete|patch)\(',
+        remaining
+    )
 
-    return result
-
-
-def patch_html(source):
-    if MARK in source:
-        return source
-
-    if not re.search(
-        r"""id\s*=\s*["']playersContainer["']""",
-        source,
-    ):
+    if not end_match:
         raise RuntimeError(
-            "В coach_panel.html нет контейнера игроков"
+            "Не удалось определить конец full_state()."
         )
 
-    if (
-        ".player-search" not in source
-        or ".player-first" not in source
-    ):
-        raise RuntimeError(
-            "Не найдены поля поиска игроков"
-        )
+    start = start_match.start()
+    end = start_match.end() + end_match.start()
 
-    # Инструкция над списком игроков.
-    source, count = re.subn(
-        r"""(<div\b[^>]*\bid=["']playersContainer["'][^>]*>)""",
-        lambda match: GUIDE + match.group(1),
-        source,
-        count=1,
-        flags=re.I,
+    block = source[start:end]
+
+    # Добавляем статус сразу после условия if match.
+    # Больше не ищем конкретную строку for side.
+    block, count = re.subn(
+        r'(?m)^(\s{8}if\s+match\s*:\s*\n)',
+        (
+            r'\1'
+            '            result["match_status"] = '
+            'getattr(match.status, "value", str(match.status))\n'
+        ),
+        block,
+        count=1
     )
 
     if count != 1:
         raise RuntimeError(
-            "Невозможно добавить инструкцию"
+            "В full_state() не найдено условие if match."
         )
 
-    # Подключаем отдельный обработчик,
-    # не удаляя существующие функции.
-    source, count = re.subn(
-        r"</body\s*>",
-        lambda match: JS + "\n" + match.group(0),
-        source,
-        count=1,
-        flags=re.I,
+    source = (
+        source[:start] +
+        block +
+        source[end:]
     )
 
-    if count != 1:
+    # Добавляем отдельный защищённый API-маршрут.
+    anchor = re.search(
+        r'''(?m)^    @router\.put\(\s*'''
+        r'''["']/sessions/\{session_id\}/display["']\s*\)''',
+        source
+    )
+
+    if not anchor:
         raise RuntimeError(
-            "Не найден единственный тег </body>"
+            "Не найден маршрут /display."
         )
+
+    source = (
+        source[:anchor.start()] +
+        ROUTE +
+        source[anchor.start():]
+    )
+
+    ast.parse(source)
+
+    return source
+
+
+def patch_studio(source):
+    if MARK in source:
+        return source
+
+    # Находим поле фазы по id, независимо
+    # от расположения атрибутов и переносов строк.
+    selector_pattern = (
+        r'<select\b'
+        r'''(?=[^>]*\bid\s*=\s*["']phase["'])'''
+        r'[^>]*>[\s\S]*?</select>'
+    )
+
+    selector = re.search(
+        selector_pattern,
+        source,
+        flags=re.I
+    )
+
+    selectors = re.findall(
+        r'''<select\b(?=[^>]*\bid\s*=\s*["']phase["'])''',
+        source,
+        flags=re.I
+    )
+
+    if not selector or len(selectors) != 1:
+        raise RuntimeError(
+            "Не удалось однозначно найти выбор фазы матча."
+        )
+
+    # Вставляем кнопку под выбором фазы.
+    source = (
+        source[:selector.end()] +
+        "\n" +
+        BUTTON +
+        source[selector.end():]
+    )
+
+    # Подключаем обработчик кнопки.
+    handler = re.search(
+        r'''(?m)^\s*\$\(["']phase["']\)\.onchange\s*=''',
+        source
+    )
+
+    if not handler:
+        raise RuntimeError(
+            "Не найден обработчик phase.onchange."
+        )
+
+    source = (
+        source[:handler.start()] +
+        "\n" +
+        JS +
+        "\n" +
+        source[handler.start():]
+    )
+
+    # Находим существующую функцию applyState.
+    state_fn = re.search(
+        r'(?m)^function applyState\s*'
+        r'\(\s*next\s*\)\s*\{',
+        source
+    )
+
+    if not state_fn:
+        raise RuntimeError(
+            "Не найдена функция applyState(next)."
+        )
+
+    state_end = source.find(
+        "\n}",
+        state_fn.end()
+    )
+
+    if state_end < 0:
+        raise RuntimeError(
+            "Не найден конец applyState(next)."
+        )
+
+    position = source.find(
+        "state = next;",
+        state_fn.end(),
+        state_end
+    )
+
+    if position < 0:
+        raise RuntimeError(
+            "В applyState не найдено state = next."
+        )
+
+    position += len("state = next;")
+
+    source = (
+        source[:position] +
+        "\n" +
+        STATE_JS +
+        source[position:]
+    )
 
     from jinja2 import Environment
 
@@ -671,114 +369,165 @@ def patch_html(source):
     return source
 
 
-def check_js():
+def verify_js(html):
     node = shutil.which("node")
 
     if not node:
         print(
-            "Node.js не найден: проверка "
-            "JavaScript пропущена."
+            "Node.js отсутствует: "
+            "проверка JS пропущена."
         )
         return
 
-    with tempfile.TemporaryDirectory() as folder:
-        path = Path(folder) / "smart.js"
-
-        path.write_text(
-            JS.replace("<script>", "")
-            .replace("</script>", ""),
-            encoding="utf-8",
-        )
-
-        result = subprocess.run(
-            [
-                node,
-                "--check",
-                str(path),
-            ],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="replace",
-        )
-
-        if result.returncode:
-            raise RuntimeError(
-                "Ошибка JavaScript:\n" +
-                result.stderr
-            )
-
-
-def main():
-    root = (
-        Path(sys.argv[1]).expanduser().resolve()
-        if len(sys.argv) > 1
-        else ROOT
+    scripts = re.findall(
+        r'<script\b[^>]*>(.*?)</script>',
+        html,
+        flags=re.I | re.S
     )
 
-    paths = [
-        root / "app/api/v1/endpoints/coach.py",
-        root / "app/templates/coach_panel.html",
-    ]
-
-    for path in paths:
-        if not path.is_file():
-            raise RuntimeError(
-                f"Не найден файл: {path}"
+    with tempfile.TemporaryDirectory() as folder:
+        for i, js in enumerate(scripts):
+            # Заглушки применяются только
+            # для синтаксической проверки.
+            js = re.sub(
+                r'\{\{.*?\}\}',
+                '0',
+                js,
+                flags=re.S
             )
 
-    original = [
+            js = re.sub(
+                r'\{%.*?%\}',
+                '',
+                js,
+                flags=re.S
+            )
+
+            if not js.strip():
+                continue
+
+            test = (
+                Path(folder) /
+                f"studio_{i}.js"
+            )
+
+            test.write_text(
+                js,
+                encoding="utf-8"
+            )
+
+            result = subprocess.run(
+                [
+                    node,
+                    "--check",
+                    str(test)
+                ],
+                capture_output=True,
+                text=True,
+                encoding="utf-8",
+                errors="replace"
+            )
+
+            if result.returncode:
+                raise RuntimeError(
+                    "Ошибка синтаксиса JavaScript:\n" +
+                    result.stderr[-1800:]
+                )
+
+
+def install(root):
+    backend = (
+        root /
+        "app/api/v1/broadcast.py"
+    )
+
+    template_dir = (
+        root /
+        "app/templates"
+    )
+
+    if (
+        not backend.is_file() or
+        not template_dir.is_dir()
+    ):
+        raise RuntimeError(
+            "Запусти script.py из корня J-Liga."
+        )
+
+    # Автоматически находим шаблон студии.
+    studio_files = []
+
+    for path in template_dir.rglob("*.html"):
+        content = path.read_text(
+            encoding="utf-8-sig"
+        )
+
+        if (
+            'id="phase"' in content
+            and "BROADCAST STUDIO" in content
+        ):
+            studio_files.append(path)
+
+    if len(studio_files) != 1:
+        raise RuntimeError(
+            "Нужно найти ровно один шаблон студии. "
+            f"Найдено: {len(studio_files)}."
+        )
+
+    paths = [
+        backend,
+        studio_files[0]
+    ]
+
+    before = [
         path.read_bytes()
         for path in paths
     ]
 
     sources = [
-        content.decode("utf-8-sig")
-        for content in original
+        data.decode("utf-8-sig")
+        for data in before
     ]
 
-    updated = [
-        patch_api(sources[0]),
-        patch_html(sources[1]),
-    ]
+    # Защита от повторной установки.
+    if any(MARK in source for source in sources):
+        if all(MARK in source for source in sources):
+            print(
+                "Уже установлено. "
+                "Файлы не изменены."
+            )
+            return
 
-    if updated == sources:
-        print("Исправление уже установлено.")
-        return
-
-    # Защита от частичной установки.
-    if (
-        (updated[0] == sources[0])
-        != (updated[1] == sources[1])
-    ):
         raise RuntimeError(
             "Обнаружена частичная установка. "
             "Файлы не изменены."
         )
 
-    check_js()
+    changed = [
+        patch_backend(sources[0]),
+        patch_studio(sources[1])
+    ]
+
+    verify_js(changed[1])
 
     outputs = []
 
-    for before, after in zip(
-        original,
-        updated
-    ):
+    for raw, source in zip(before, changed):
         newline = (
             "\r\n"
-            if b"\r\n" in before
+            if b"\r\n" in raw
             else "\n"
         )
 
         bom = (
             b"\xef\xbb\xbf"
-            if before.startswith(b"\xef\xbb\xbf")
+            if raw.startswith(b"\xef\xbb\xbf")
             else b""
         )
 
         outputs.append(
             bom +
-            after.replace(
+            source.replace(
                 "\r\n", "\n"
             ).replace(
                 "\n", newline
@@ -786,41 +535,42 @@ def main():
         )
 
     # Резервные копии обоих файлов.
-    backup_dir = (
+    backup = (
         root /
         ".jliga_backups" /
         (
-            "smart_hints_" +
+            "finish_match_" +
             datetime.now().strftime(
                 "%Y%m%d_%H%M%S_%f"
             )
         )
     )
 
-    for path, data in zip(paths, original):
-        backup = (
-            backup_dir /
+    for path, raw in zip(paths, before):
+        destination = (
+            backup /
             path.relative_to(root)
         )
 
-        backup.parent.mkdir(
+        destination.parent.mkdir(
             parents=True,
-            exist_ok=True,
+            exist_ok=True
         )
 
-        backup.write_bytes(data)
+        destination.write_bytes(raw)
 
     temporary_files = []
+    replaced = []
 
     try:
-        for path, before, output in zip(
+        for path, raw, output in zip(
             paths,
-            original,
-            outputs,
+            before,
+            outputs
         ):
-            if path.read_bytes() != before:
+            if path.read_bytes() != raw:
                 raise RuntimeError(
-                    "Исходный файл изменился: " +
+                    "Файл изменён во время установки: " +
                     str(path)
                 )
 
@@ -836,50 +586,54 @@ def main():
 
         for path, temporary in zip(
             paths,
-            temporary_files,
+            temporary_files
         ):
             os.replace(
                 temporary,
                 path
             )
+            replaced.append(path)
 
     except Exception:
-        # Возвращаем первоначальное содержимое
-        # при ошибке записи.
-        for path, before in zip(
-            paths,
-            original
-        ):
-            if path.read_bytes() != before:
-                path.write_bytes(before)
-
+        for path, raw in zip(paths, before):
+            if path in replaced:
+                path.write_bytes(raw)
         raise
 
     finally:
         for temporary in temporary_files:
-            temporary.unlink(
-                missing_ok=True
-            )
+            temporary.unlink(missing_ok=True)
 
     print()
     print("ГОТОВО!")
-    print("Умные подсказки игроков установлены.")
-    print("Инструкция для тренеров добавлена.")
-    print("Резервная копия:", backup_dir)
+    print('Добавлена кнопка «Завершить матч».')
+    print("Резервная копия:", backup)
+    print("Изменённые файлы:")
+
+    for path in paths:
+        print(" -", path.relative_to(root))
+
     print()
     print(
-        "Перезапусти FastAPI и обнови "
-        "кабинет тренера через Ctrl+F5."
+        "Перезапусти FastAPI "
+        "и обнови студию через Ctrl+F5."
     )
 
 
 if __name__ == "__main__":
     try:
-        main()
+        root = (
+            Path(sys.argv[1]).expanduser().resolve()
+            if len(sys.argv) > 1
+            else Path(__file__).resolve().parent
+        )
+
+        install(root)
+
     except Exception as error:
         print(
             "ОШИБКА:",
             error,
-            file=sys.stderr,
+            file=sys.stderr
         )
         sys.exit(1)

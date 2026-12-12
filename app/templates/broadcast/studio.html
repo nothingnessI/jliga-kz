@@ -1247,6 +1247,26 @@ body {
 
                 </select>
 
+                <!-- JLIGA_FINISH_MATCH_STUDIO_V2 -->
+                <button
+                    type="button"
+                    id="jligaFinishMatch"
+                    class="btn wide spaced red"
+                    style="
+                        margin-top:12px;
+                        background:#a42d33;
+                        border-color:#a42d33
+                    "
+                >
+                    ■ Завершить матч
+                </button>
+
+                <div class="hint">
+                    Завершает официальный матч в базе данных
+                    после подтверждения.
+                </div>
+
+
 
 
                 <div class="hint">
@@ -3030,6 +3050,24 @@ function applyState(next) {
     }
 
     state = next;
+
+    // JLIGA_FINISH_MATCH_STUDIO_V2
+    // Актуальный статус из PostgreSQL.
+    const jligaFinishButton = $("jligaFinishMatch");
+
+    if (jligaFinishButton) {
+        const finished =
+            String(
+                next.match_status || ""
+            ).toUpperCase() === "FINISHED";
+
+        jligaFinishButton.disabled = finished;
+
+        jligaFinishButton.textContent = finished
+            ? "✓ Матч завершён"
+            : "■ Завершить матч";
+    }
+
 
     receivedAt = performance.now();
 
@@ -5158,6 +5196,62 @@ document
         };
 
     });
+
+
+// JLIGA_FINISH_MATCH_STUDIO_V2
+let jligaFinishBusy = false;
+
+$("jligaFinishMatch").addEventListener(
+    "click",
+    async () => {
+        if (
+            jligaFinishBusy ||
+            commandBusy ||
+            eventBusy
+        ) return;
+
+        if (!window.confirm(
+            "Завершить официальный матч? " +
+            "Таймер остановится, статус станет «Завершён», " +
+            "добавление событий будет закрыто."
+        )) return;
+
+        const button = $("jligaFinishMatch");
+
+        jligaFinishBusy = true;
+        button.disabled = true;
+
+        try {
+            const updated = await api(
+                `${BASE}/finish-match`,
+                {
+                    method: "POST"
+                }
+            );
+
+            applyState(updated);
+
+            button.disabled = true;
+            button.textContent = "✓ Матч завершён";
+
+            statusMessage(
+                "Матч завершён. Статус сохранён в базе данных."
+            );
+
+        } catch (error) {
+            button.disabled = false;
+
+            statusMessage(
+                "Ошибка завершения: " + error.message,
+                true
+            );
+
+        } finally {
+            jligaFinishBusy = false;
+        }
+    }
+);
+
 
 
 
