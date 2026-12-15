@@ -3221,13 +3221,16 @@ async def admin_players_list(request: Request, search: str = None, db: AsyncSess
 
     stmt = select(Player).order_by(Player.last_name, Player.first_name)
 
+    # JLIGA_ADMIN_PLAYERS_ID_SEARCH_V1
     if search:
-        stmt = stmt.where(
-            or_(
-                Player.last_name.ilike(f"%{search}%"),
-                Player.first_name.ilike(f"%{search}%")
-            )
-        )
+        query = search.strip()
+        filters = [
+            Player.last_name.ilike(f"%{query}%"),
+            Player.first_name.ilike(f"%{query}%"),
+        ]
+        if query.isdecimal():
+            filters.append(Player.id == int(query))
+        stmt = stmt.where(or_(*filters))
     stmt = stmt.limit(100)
 
     players = (await db.execute(stmt)).scalars().all()
