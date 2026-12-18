@@ -400,6 +400,63 @@ def create_broadcast_router(
 
         return await full_state(db, session)
 
+
+    # JLIGA_BROADCAST_REFEREES_V1
+    @router.get("/sessions/{session_id}/referees")
+    async def get_broadcast_referees(
+        session_id: int,
+        db: AsyncSession = Depends(get_db),
+    ):
+        from app.models.referee import Referee, MatchOfficial
+
+        session = await BroadcastService.get_session(
+            db, session_id
+        )
+
+        rows = (await db.execute(
+            select(MatchOfficial, Referee)
+            .join(
+                Referee,
+                Referee.id == MatchOfficial.referee_id,
+            )
+            .where(
+                MatchOfficial.match_id == session.match_id
+            )
+        )).all()
+
+        names = {
+            "MAIN": "ГЛАВНЫЙ СУДЬЯ",
+            "ASSISTANT_1": "АССИСТЕНТ 1",
+            "ASSISTANT_2": "АССИСТЕНТ 2",
+            "INSPECTOR": "ИНСПЕКТОР",
+        }
+
+        selected = {
+            official.role: {
+                "role": official.role,
+                "role_title": names[official.role],
+                "first_name": referee.first_name,
+                "last_name": referee.last_name,
+                "photo_url": referee.photo_url,
+            }
+            for official, referee in rows
+            if official.role in names
+        }
+
+        return {
+            "match_id": session.match_id,
+            "referees": [
+                selected.get(role, {
+                    "role": role,
+                    "role_title": title,
+                    "first_name": "",
+                    "last_name": "НЕ НАЗНАЧЕН",
+                    "photo_url": None,
+                })
+                for role, title in names.items()
+            ],
+        }
+
     @router.get("/sessions/{session_id}/public")
     async def get_public_session(
         session_id: int,

@@ -99,6 +99,11 @@ app.include_router(
 from app.api.v1.tournament_builder import router as tournament_builder_router
 app.include_router(tournament_builder_router)
 
+
+# JLIGA_COACH_ACCOUNTS_ROUTER_ORDER_FIX_V1
+from app.web.admin_coach_accounts import router as coach_accounts_router
+app.include_router(coach_accounts_router)
+
 if __name__ == "__main__":
     import uvicorn
 
@@ -107,3 +112,5 @@ if __name__ == "__main__":
         host="127.0.0.1",
         port=8000,
     )
+
+

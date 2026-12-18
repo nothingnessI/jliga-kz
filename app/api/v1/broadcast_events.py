@@ -312,6 +312,7 @@ async def roster(
                 if player.position else None
             ),
             "captain": registration.is_captain,
+            "photo_url": player.photo_url,  # JLIGA_LINEUP_PHOTOS_API_V2
         })
 
     return {

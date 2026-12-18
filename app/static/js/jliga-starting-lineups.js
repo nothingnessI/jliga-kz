@@ -323,6 +323,27 @@
             border-right: 4px solid #c9f12d;
         }
 
+        /* JLIGA_LINEUP_PHOTOS_JS_V2 */
+
+        .jl-tv-player-photo {
+            width: 39px;
+            height: 39px;
+            flex: 0 0 39px;
+            object-fit: cover;
+            object-position: center 22%;
+            border-radius: 8px;
+            border: 1px solid #c9f12d99;
+            background: #142944;
+        }
+
+        .jl-tv-player-photo-fallback {
+            display: grid;
+            place-items: center;
+            font-size: 19px;
+            color: #c9f12d;
+            font-weight: 900;
+        }
+
         .jl-tv-player-number {
             width: 37px;
             min-width: 37px;
@@ -476,6 +497,54 @@
         return holder;
     }
 
+
+    // JLIGA_LINEUP_PHOTOS_JS_V2
+
+    function jligaPlayerPortrait(player) {
+        const fallback = () => element(
+            "span",
+            "jl-tv-player-photo jl-tv-player-photo-fallback",
+            "♙"
+        );
+
+        const raw = typeof player.photo_url === "string"
+            ? player.photo_url.trim()
+            : "";
+
+        if (!raw) return fallback();
+
+        try {
+            const url = new URL(
+                raw,
+                window.location.origin
+            );
+
+            if (!["http:", "https:"].includes(url.protocol)) {
+                return fallback();
+            }
+
+            const img = element(
+                "img",
+                "jl-tv-player-photo"
+            );
+
+            img.alt = "Фото: " + (player.name || "Игрок");
+            img.loading = "eager";
+            img.src = url.href;
+
+            img.addEventListener(
+                "error",
+                () => img.replaceWith(fallback()),
+                {once: true}
+            );
+
+            return img;
+
+        } catch (_) {
+            return fallback();
+        }
+    }
+
     function renderTeam(team, side) {
         const result = element(
             "section",
@@ -545,6 +614,7 @@
                     "jl-tv-player-number",
                     player.number ?? "—"
                 ),
+                jligaPlayerPortrait(player),
                 element(
                     "span",
                     "jl-tv-player-name",
@@ -1136,7 +1206,8 @@
                         name: player.name || "Игрок",
                         number: player.number ?? null,
                         captain: Boolean(player.captain),
-                        position: player.position || ""
+                        position: player.position || "",
+                        photo_url: player.photo_url || ""
                     }))
             };
         }

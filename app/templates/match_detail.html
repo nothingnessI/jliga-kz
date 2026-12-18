@@ -2,7 +2,7 @@
 {% extends "base.html" %}
 
 {% block content %}
-<div class="container-fluid py-3 py-md-4" style="max-width: 1400px; margin: 0 auto; background-color: #f4f6f9; min-height: 100vh;">
+<div class="container-fluid py-3 py-md-4 jliga-match-premium jl-cinematic-v2" style="max-width: 1400px; margin: 0 auto; background-color: #f4f6f9; min-height: 100vh;">
 
     <!-- ================= ШАПКА МАТЧА ================= -->
     <div class="match-hero shadow-sm mb-4" style="background: linear-gradient(135deg, #0f2537 0%, #1a3c56 100%); border-radius: 8px; overflow: hidden; color: white; position: relative;">
@@ -84,7 +84,7 @@
 
         <!-- Нижняя строка -->
         <div class="d-flex flex-column flex-md-row justify-content-center gap-2 gap-md-4 py-2 py-md-3 text-white-50 small border-top border-secondary border-opacity-25 text-center px-3">
-            <span><i class="bi bi-calendar3 me-1"></i> {{ match.match_date.strftime('%d.%m.%Y / %H:%M') if match.match_date else 'Дата неизвестна' }}</span>
+            <span><i class="bi bi-calendar3 me-1"></i> {{ match_date_almaty.strftime('%d.%m.%Y / %H:%M') if match_date_almaty else 'Дата неизвестна' }}</span>
             <span><i class="bi bi-geo-alt-fill text-danger me-1"></i> {{ match.stadium or 'Стадион TBA' }}</span>
             <span><i class="bi bi-hash me-1"></i> {{ match.round }} тур / {{ match.stage_name or 'Групповой этап' }}</span>
         </div>
@@ -133,7 +133,7 @@
                                 </li>
                                 <li class="mb-3 d-flex align-items-center">
                                     <i class="bi bi-calendar-event fs-5 text-primary me-3"></i>
-                                    <div><small class="text-muted d-block">Дата и время</small><b>{{ match.match_date.strftime('%d.%m.%Y в %H:%M') if match.match_date else 'Не назначено' }}</b></div>
+                                    <div><small class="text-muted d-block">Дата и время</small><b>{{ match_date_almaty.strftime('%d.%m.%Y в %H:%M') if match_date_almaty else 'Не назначено' }}</b></div>
                                 </li>
                                 <li class="d-flex align-items-center">
                                     <i class="bi bi-geo-alt fs-5 text-danger me-3"></i>
@@ -412,7 +412,7 @@
                                 <div class="card-body p-0">
                                     <ul class="list-group list-group-flush">
                                         {% for p in home_roster %}
-                                        <li class="list-group-item d-flex align-items-center border-bottom bg-white py-2 px-2 px-md-3">
+                                        <li class="list-group-item d-flex align-items-center border-bottom bg-white py-2 px-2 px-md-3 jl-proto-player-row">
                                             <div class="me-2 flex-shrink-0">
                                                 {% if p.player.photo_url %}
                                                     <img src="{{ p.player.photo_url }}" class="rounded-circle border shadow-sm" style="width: 36px; height: 36px; object-fit: cover;">
@@ -433,18 +433,31 @@
                                                 </small>
                                             </div>
                                             <!-- Иконки событий -->
-                                            <div class="text-end flex-shrink-0">
-                                                {% for e in match.events %}
-                                                    {% if e.player_id == p.player.id %}
-                                                        {% if e.event_type.value|lower == 'goal' %} <span title="Гол">⚽</span>
-                                                        {% elif e.event_type.value|lower == 'own_goal' %} <span title="Автогол" class="text-danger fw-bold">⚽(АГ)</span>
-                                                        {% elif e.event_type.value|lower == 'penalty_goal' %} <span title="Пенальти">⚽(П)</span>
-                                                        {% elif e.event_type.value|lower == 'yellow_card' %} <span title="ЖК">🟨</span>
-                                                        {% elif e.event_type.value|lower == 'red_card' %} <span title="КК">🟥</span>
-                                                        {% endif %}
-                                                    {% endif %}
-                                                {% endfor %}
-                                            </div>
+                                            <div class="jl-proto-events" aria-label="События игрока">
+    {% set jl_events = namespace(total=0, shown=0) %}
+    {% for e in match.events %}
+        {% if e.player_id == p.player.id and e.event_type.value|lower in ['goal', 'own_goal', 'penalty_goal', 'yellow_card', 'red_card'] %}
+            {% set jl_events.total = jl_events.total + 1 %}
+            {% if jl_events.shown < 3 %}
+                {% set jl_events.shown = jl_events.shown + 1 %}
+                {% if e.event_type.value|lower == 'goal' %}
+                    <span class="jl-proto-event" title="Гол, {{ e.minute }} мин">⚽</span>
+                {% elif e.event_type.value|lower == 'own_goal' %}
+                    <span class="jl-proto-event" title="Автогол, {{ e.minute }} мин">⚽</span>
+                {% elif e.event_type.value|lower == 'penalty_goal' %}
+                    <span class="jl-proto-event" title="Гол с пенальти, {{ e.minute }} мин">⚽</span>
+                {% elif e.event_type.value|lower == 'yellow_card' %}
+                    <span class="jl-proto-event" title="Жёлтая карточка, {{ e.minute }} мин">🟨</span>
+                {% elif e.event_type.value|lower == 'red_card' %}
+                    <span class="jl-proto-event" title="Красная карточка, {{ e.minute }} мин">🟥</span>
+                {% endif %}
+            {% endif %}
+        {% endif %}
+    {% endfor %}
+    {% if jl_events.total > 3 %}
+        <span class="jl-proto-extra" title="Всего событий: {{ jl_events.total }}">+{{ jl_events.total - 3 }}</span>
+    {% endif %}
+</div>
                                         </li>
                                         {% else %}
                                         <li class="list-group-item text-muted text-center py-4"><i class="bi bi-person-x fs-3 d-block mb-2"></i> Состав не заявлен</li>
@@ -491,7 +504,7 @@
                                 <div class="card-body p-0">
                                     <ul class="list-group list-group-flush">
                                         {% for p in away_roster %}
-                                        <li class="list-group-item d-flex align-items-center border-bottom bg-white py-2 px-2 px-md-3">
+                                        <li class="list-group-item d-flex align-items-center border-bottom bg-white py-2 px-2 px-md-3 jl-proto-player-row">
                                             <div class="me-2 flex-shrink-0">
                                                 {% if p.player.photo_url %}
                                                     <img src="{{ p.player.photo_url }}" class="rounded-circle border shadow-sm" style="width: 36px; height: 36px; object-fit: cover;">
@@ -511,18 +524,31 @@
                                                     {% if p.is_captain %}<span class="badge bg-warning text-dark ms-1" style="font-size: 9px;">К</span>{% endif %}
                                                 </small>
                                             </div>
-                                            <div class="text-end flex-shrink-0">
-                                                {% for e in match.events %}
-                                                    {% if e.player_id == p.player.id %}
-                                                        {% if e.event_type.value|lower == 'goal' %} <span title="Гол">⚽</span>
-                                                        {% elif e.event_type.value|lower == 'own_goal' %} <span title="Автогол" class="text-danger fw-bold">⚽(АГ)</span>
-                                                        {% elif e.event_type.value|lower == 'penalty_goal' %} <span title="Пенальти">⚽(П)</span>
-                                                        {% elif e.event_type.value|lower == 'yellow_card' %} <span title="ЖК">🟨</span>
-                                                        {% elif e.event_type.value|lower == 'red_card' %} <span title="КК">🟥</span>
-                                                        {% endif %}
-                                                    {% endif %}
-                                                {% endfor %}
-                                            </div>
+                                            <div class="jl-proto-events" aria-label="События игрока">
+    {% set jl_events = namespace(total=0, shown=0) %}
+    {% for e in match.events %}
+        {% if e.player_id == p.player.id and e.event_type.value|lower in ['goal', 'own_goal', 'penalty_goal', 'yellow_card', 'red_card'] %}
+            {% set jl_events.total = jl_events.total + 1 %}
+            {% if jl_events.shown < 3 %}
+                {% set jl_events.shown = jl_events.shown + 1 %}
+                {% if e.event_type.value|lower == 'goal' %}
+                    <span class="jl-proto-event" title="Гол, {{ e.minute }} мин">⚽</span>
+                {% elif e.event_type.value|lower == 'own_goal' %}
+                    <span class="jl-proto-event" title="Автогол, {{ e.minute }} мин">⚽</span>
+                {% elif e.event_type.value|lower == 'penalty_goal' %}
+                    <span class="jl-proto-event" title="Гол с пенальти, {{ e.minute }} мин">⚽</span>
+                {% elif e.event_type.value|lower == 'yellow_card' %}
+                    <span class="jl-proto-event" title="Жёлтая карточка, {{ e.minute }} мин">🟨</span>
+                {% elif e.event_type.value|lower == 'red_card' %}
+                    <span class="jl-proto-event" title="Красная карточка, {{ e.minute }} мин">🟥</span>
+                {% endif %}
+            {% endif %}
+        {% endif %}
+    {% endfor %}
+    {% if jl_events.total > 3 %}
+        <span class="jl-proto-extra" title="Всего событий: {{ jl_events.total }}">+{{ jl_events.total - 3 }}</span>
+    {% endif %}
+</div>
                                         </li>
                                         {% else %}
                                         <li class="list-group-item text-muted text-center py-4"><i class="bi bi-person-x fs-3 d-block mb-2"></i> Состав не заявлен</li>
@@ -731,5 +757,215 @@
         }
     }
 
+
+/* JLIGA_PROTOCOL_NAMES_FIX_V1 */
+.jl-cinematic-v2 .jl-proto-player-row,
+.jliga-match-premium .jl-proto-player-row {
+    display: flex !important;
+    align-items: center !important;
+    min-width: 0 !important;
+    gap: 7px;
+    overflow: hidden;
+}
+.jl-proto-player-row > .flex-grow-1 {
+    flex: 1 1 0 !important;
+    min-width: 0 !important;
+    max-width: 100%;
+    overflow: hidden;
+}
+.jl-proto-player-row > .flex-grow-1 a {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+}
+.jl-proto-player-row > .flex-grow-1 a .fw-bold {
+    display: block !important;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    overflow: hidden;
+}
+.jl-proto-events {
+    flex: 0 1 auto;
+    max-width: 112px;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 3px;
+    flex-wrap: wrap;
+    overflow: hidden;
+}
+.jl-proto-event {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+    font-size: 13px;
+    min-width: 15px;
+    white-space: nowrap;
+}
+.jl-proto-extra {
+    background: #e3ecf5;
+    color: #173453;
+    font-size: 10px;
+    font-weight: 900;
+    line-height: 1.25;
+    border-radius: 5px;
+    padding: 3px 4px;
+    white-space: nowrap;
+}
+@media (max-width: 650px) {
+  .jl-proto-events {max-width: 70px}
+  .jl-proto-event {font-size: 11px}
+}
+
 </style>
+<style>
+/* JLIGA_MATCH_CINEMATIC_V2 */
+.jl-cinematic-v2 {
+  --jl-night:#071224; --jl-panel:#0d2037; --jl-lime:#c9f12d; --jl-red:#ec3249;
+  max-width:none!important; width:100%!important; margin:0!important;
+  min-height:100vh!important; padding:55px max(22px,calc((100vw - 1500px)/2)) 95px!important;
+  color:#eaf4ff!important; position:relative; isolation:isolate;
+  background:
+    radial-gradient(ellipse 800px 580px at -9% 8%,rgba(44,112,176,.48),transparent 70%),
+    radial-gradient(ellipse 700px 440px at 104% 15%,rgba(211,40,73,.27),transparent 75%),
+    radial-gradient(ellipse 950px 620px at 50% 97%,rgba(35,89,142,.3),transparent 75%),
+    repeating-linear-gradient(120deg,transparent 0 88px,rgba(255,255,255,.012) 89px,transparent 90px),
+    linear-gradient(150deg,#061020 0%,#0d2139 50%,#070f1f 100%)!important;
+  overflow:hidden;
+}
+.jl-cinematic-v2::before {content:"";pointer-events:none;position:absolute;z-index:-1;inset:0;
+ background:
+  radial-gradient(circle at 50% 11%,rgba(224,243,255,.15),transparent 17%),
+  linear-gradient(0deg,transparent 94%,rgba(202,241,45,.10) 95%,transparent 96%);
+ opacity:.75}
+.jl-cinematic-v2::after {content:"";pointer-events:none;position:absolute;z-index:-1;
+ width:1200px;height:1200px;border:1px solid rgba(173,211,237,.08);border-radius:50%;
+ top:-650px;left:calc(50% - 600px);box-shadow:0 0 0 110px rgba(173,211,237,.028),0 0 0 240px rgba(173,211,237,.024)}
+.jl-cinematic-v2 .match-hero {
+  background:
+    radial-gradient(ellipse 650px 410px at 0% 10%,rgba(64,126,192,.38),transparent 78%),
+    radial-gradient(ellipse 620px 330px at 100% 90%,rgba(51,99,156,.24),transparent 78%),
+    linear-gradient(123deg,#0b1a30 0%,#122d4b 52%,#0a1c34 100%)!important;
+  border:1px solid rgba(188,221,252,.20)!important;border-radius:28px!important;
+  box-shadow:0 42px 100px rgba(0,0,0,.39),inset 0 1px 0 rgba(255,255,255,.1)!important;
+  overflow:hidden!important;isolation:isolate;position:relative;
+}
+.jl-cinematic-v2 .match-hero::before {content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+ background:repeating-linear-gradient(90deg,transparent 0 120px,rgba(255,255,255,.026) 121px,transparent 122px),
+ linear-gradient(0deg,rgba(4,14,30,.4),transparent 50%)}
+.jl-cinematic-v2 .match-hero::after {content:"";position:absolute;left:0;right:0;top:0;height:5px;
+ background:linear-gradient(90deg,#ec3249 0%,#eb3c50 25%,#c9f12d 50%,#63b1e3 78%,#2e649d 100%);z-index:3}
+.jl-cinematic-v2 .match-hero>.d-flex:first-child {position:relative;z-index:2;padding:25px 38px!important;
+ background:rgba(1,10,24,.25)!important;border-bottom:1px solid rgba(225,240,255,.12)!important}
+.jl-cinematic-v2 .match-hero>.d-flex:first-child>a {color:#d5e8f8!important;font-size:14px!important;
+ letter-spacing:.08em!important;max-width:520px!important;text-wrap:balance}
+.jl-cinematic-v2 .match-hero .btn-outline-light {border-radius:12px!important;padding:10px 17px!important;
+ color:#ebf4ff!important;border:1px solid #a9c8df6e!important;background:#ffffff0c!important;backdrop-filter:blur(8px)}
+.jl-cinematic-v2 .match-hero .btn-outline-light:hover {background:#c9f12d!important;color:#071426!important;border-color:#c9f12d!important}
+.jl-cinematic-v2 .match-hero>.container {padding:70px 42px 65px!important;max-width:1340px!important;position:relative!important;z-index:2}
+.jl-cinematic-v2 .match-hero .hero-logo {width:clamp(95px,11vw,160px)!important;
+ height:clamp(95px,11vw,160px)!important;border-radius:26px!important;
+ background:linear-gradient(155deg,#fff,#e5ecf6)!important;padding:16px!important;
+ border:4px solid rgba(255,255,255,.72)!important;box-shadow:0 24px 52px #0008,0 0 0 9px #ffffff0d!important;object-fit:contain}
+.jl-cinematic-v2 .match-hero .hero-team-name {font-size:clamp(18px,2.1vw,35px)!important;
+ font-weight:950!important;color:#fff!important;text-shadow:0 4px 22px #0008!important;
+ letter-spacing:-.015em!important;line-height:1.18!important;max-width:365px!important}
+.jl-cinematic-v2 .match-hero .hero-score {font-size:clamp(58px,7vw,124px)!important;
+ font-weight:1000!important;letter-spacing:-.045em!important;color:#fff!important;
+ font-variant-numeric:tabular-nums;text-shadow:0 10px 30px #0008}
+.jl-cinematic-v2 .match-hero .hero-score-divider {color:#c9f12d!important;
+ font-size:clamp(38px,4.2vw,70px)!important;text-shadow:0 0 25px #c9f12d4d}
+.jl-cinematic-v2 .match-hero .badge {font-size:12px!important;padding:9px 15px!important;
+ font-weight:850!important;border-radius:100px!important;letter-spacing:.05em;box-shadow:0 5px 15px #0003}
+.jl-cinematic-v2 .match-hero .badge.bg-info {background:#c9f12d!important;color:#0b2238!important}
+.jl-cinematic-v2 .match-hero .badge.bg-success {background:#10865c!important;color:white!important}
+.jl-cinematic-v2 .match-hero>.d-flex:last-child {position:relative;z-index:2;padding:22px 25px!important;
+ background:#030b19a8!important;backdrop-filter:blur(8px);gap:25px!important;
+ color:#e8f3fe!important;font-weight:700;font-size:14px!important;border-top:1px solid #ffffff26!important}
+.jl-cinematic-v2 .match-hero>.d-flex:last-child span {display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center}
+.jl-cinematic-v2 .jl-almaty-pill {display:inline-flex!important;color:#071525!important;
+ background:#c9f12d!important;font-size:10px!important;border-radius:5px;padding:2px 6px;font-weight:900;letter-spacing:.06em;margin-left:6px}
+.jl-cinematic-v2>.row {position:relative;z-index:1}
+.jl-cinematic-v2>.row>.col-lg-9>.card {border:1px solid #ffffff2b!important;
+ border-radius:23px!important;box-shadow:0 25px 60px #0005!important;
+ background:linear-gradient(160deg,rgba(243,248,255,.98),rgba(229,239,249,.98))!important;
+ overflow:hidden;color:#1a344c!important}
+.jl-cinematic-v2 .card-header {background:#f4f8fe!important;border-bottom:1px solid #dce7f1!important}
+.jl-cinematic-v2 .nav-tabs .nav-link {padding:23px 10px!important;font-size:12px!important;
+ font-weight:900!important;color:#637a90!important;border:0!important;border-bottom:4px solid transparent!important;
+ letter-spacing:.055em;transition:background .16s,color .16s}
+.jl-cinematic-v2 .nav-tabs .nav-link.active {color:#0e3457!important;
+ background:linear-gradient(180deg,#fff,#eff6fd)!important;border-bottom:4px solid #ed3a54!important}
+.jl-cinematic-v2 .nav-tabs .nav-link:hover{background:#e8f2fc!important;color:#123955!important}
+.jl-cinematic-v2 .card-body {padding:clamp(20px,3vw,36px)!important}
+.jl-cinematic-v2 .card-body h5 {color:#0e304f!important;font-weight:900!important;
+ letter-spacing:.035em;border-color:#d9e5ef!important;margin-bottom:23px!important}
+.jl-cinematic-v2 .card-body .list-unstyled li {border-radius:12px;background:#ffffffb8;
+ border:1px solid #e1eaf3;padding:12px!important;margin-bottom:10px!important}
+.jl-cinematic-v2 .card-body .score-badge {background:#122f4f!important;border-radius:9px!important;clip-path:none!important}
+.jl-cinematic-v2 .card-body a {transition:color .16s,background .16s}
+.jl-cinematic-v2>.row>.col-lg-3>.list-group,.jl-cinematic-v2>.row>.col-lg-3 .list-group {gap:12px!important;display:flex;flex-direction:column}
+.jl-cinematic-v2>.row>.col-lg-3 .list-group-item-action {border-radius:14px!important;
+ box-shadow:0 10px 25px #0004!important;border:1px solid #ffffff36!important;
+ padding:20px 18px!important;letter-spacing:.04em;transition:transform .16s,filter .16s}
+.jl-cinematic-v2>.row>.col-lg-3 .list-group-item-action:hover{transform:translateY(-3px);filter:brightness(1.12)}
+.jl-cinematic-v2>.row>.col-lg-3 .list-group-item-action:first-child {background:#1b496b!important}
+.jl-cinematic-v2>.row>.col-lg-3 .list-group-item-action:nth-child(2) {background:#e02d42!important}
+.jl-cinematic-v2>.row>.col-lg-3 .btn-outline-secondary {color:#e8f4ff!important;border:1px solid #bcd5e37e!important;border-radius:13px!important;background:#ffffff12!important}
+.jl-cinematic-v2>.row>.col-lg-3 .btn-outline-secondary:hover {background:#c9f12d!important;color:#071325!important}
+@media(max-width:767px){
+ .jl-cinematic-v2{padding:18px 10px 38px!important}
+ .jl-cinematic-v2 .match-hero{border-radius:17px!important}
+ .jl-cinematic-v2 .match-hero>.d-flex:first-child{padding:17px 12px!important}
+ .jl-cinematic-v2 .match-hero>.container{padding:35px 8px 33px!important}
+ .jl-cinematic-v2 .match-hero .hero-logo{width:clamp(62px,18vw,92px)!important;height:clamp(62px,18vw,92px)!important;padding:9px!important;border-radius:16px!important}
+ .jl-cinematic-v2 .match-hero .hero-team-name{font-size:clamp(12px,3.3vw,19px)!important}
+ .jl-cinematic-v2 .match-hero .hero-score{font-size:clamp(38px,10vw,64px)!important}
+ .jl-cinematic-v2 .match-hero .hero-score-divider{font-size:clamp(25px,6vw,39px)!important}
+ .jl-cinematic-v2 .match-hero .badge{font-size:9px!important;padding:7px 9px!important}
+ .jl-cinematic-v2 .match-hero>.d-flex:last-child{padding:16px 10px!important;font-size:11px!important;gap:10px!important}
+ .jl-cinematic-v2 .nav-tabs .nav-link{font-size:10px!important;padding:15px 4px!important}
+ .jl-cinematic-v2 .card-body{padding:17px!important}
+}
+@media(prefers-reduced-motion:reduce){.jl-cinematic-v2 *{transition:none!important;animation:none!important}}
+
+</style>
+
+<link rel="stylesheet" href="/static/css/jliga-match-premium-v1.css?v=1">
+<!-- JLIGA_MATCH_PREMIUM_ALMATY_V1: match dates in Asia/Almaty -->
+<script>
+(() => {
+  'use strict';
+  const zone = 'Asia/Almaty';
+  for (const el of document.querySelectorAll('[data-jl-match-utc]')) {
+    const value = el.getAttribute('data-jl-match-utc');
+    if (!value) continue;
+    // match_date is UTC in the application. A trailing Z makes that explicit.
+    const parsed = new Date(value + 'Z');
+    if (Number.isNaN(parsed.getTime())) continue;
+    const context = el.dataset.jlDateFormat;
+    const fmt = new Intl.DateTimeFormat('ru-RU', {
+      timeZone: zone,
+      day: '2-digit', month: '2-digit', year: 'numeric',
+      hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+    });
+    const parts = Object.fromEntries(fmt.formatToParts(parsed).map(p => [p.type, p.value]));
+    const date = `${parts.day}.${parts.month}.${parts.year}`;
+    const time = `${parts.hour}:${parts.minute}`;
+    el.textContent = context === 'details' ? `${date} в ${time}` : `${date} / ${time}`;
+  }
+})();
+</script>
+
+
+<!-- JLIGA_REFEREES_STAGE2_V1 -->
+{% if match_officials %}<section class="card my-4"><div class="card-body"><h5>Судейская бригада</h5><div class="row g-3">
+{% for official in match_officials %}<div class="col-md-6"><div class="d-flex align-items-center gap-2">{% if official.photo_url %}<img src="{{ official.photo_url }}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px">{% endif %}<div><small class="text-muted">{{ official.role_title }}</small><div><strong>{{ official.last_name }} {{ official.first_name }}</strong></div></div></div></div>{% endfor %}
+</div></div></section>{% endif %}
+
+<!-- JLIGA_MATCH_PREMIUM_ALMATY_V1 -->
+<!-- JLIGA_MATCH_CINEMATIC_V2 -->
 {% endblock %}
+<!-- JLIGA_PROTOCOL_NAMES_FIX_V1 -->

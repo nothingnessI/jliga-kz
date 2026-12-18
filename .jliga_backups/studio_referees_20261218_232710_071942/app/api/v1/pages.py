@@ -1,3 +1,58 @@
+
+# JLIGA_REFEREES_STAGE2_V1
+from app.services.referee_stats import assign_officials as jliga_assign_officials
+from app.models.referee import Referee as JLReferee, MatchOfficial as JLMatchOfficial
+
+async def jliga_validate_official_form(db, form):
+    from fastapi import HTTPException
+    from app.services.referee_stats import ROLES
+
+    selected = {}
+
+    for role in ROLES:
+        raw = str(form.get("official_" + role) or "").strip()
+
+        if not raw:
+            continue
+
+        if not raw.isdecimal() or int(raw) <= 0:
+            raise HTTPException(422, "Некорректный ID судьи")
+
+        selected[role] = int(raw)
+
+    ids = list(selected.values())
+
+    if len(ids) != len(set(ids)):
+        raise HTTPException(
+            422,
+            "Один человек не может занимать две роли в матче",
+        )
+
+    if ids:
+        found = (
+            await db.scalars(
+                select(JLReferee.id).where(
+                    JLReferee.id.in_(ids)
+                )
+            )
+        ).all()
+
+        if len(set(found)) != len(ids):
+            raise HTTPException(
+                422,
+                "Некоторые выбранные судьи не найдены",
+            )
+
+    return selected
+
+
+async def jliga_officials_for_match(db, match_id):
+    rows = (await db.execute(select(JLMatchOfficial, JLReferee).join(JLReferee, JLReferee.id == JLMatchOfficial.referee_id).where(JLMatchOfficial.match_id == match_id))).all()
+    titles = {'MAIN':'Главный судья','ASSISTANT_1':'Ассистент 1','ASSISTANT_2':'Ассистент 2','INSPECTOR':'Инспектор'}
+    data = [{'role':x.role, 'role_title':titles.get(x.role,x.role), 'id':r.id, 'last_name':r.last_name, 'first_name':r.first_name, 'photo_url':r.photo_url} for x,r in rows]
+    return sorted(data, key=lambda x: list(titles).index(x['role']) if x['role'] in titles else 99)
+
+# JLIGA_EXISTING_PLAYER_EDIT_V1
 # JLIGA_COACH_FIX_20261210_V5
 from collections import defaultdict
 from pathlib import Path
@@ -1590,8 +1645,30 @@ async def match_protocol_page(match_id: int, request: Request, db: AsyncSession 
                     events_by_player[e.player_id] = []
                 events_by_player[e.player_id].append(e)
 
+    jliga_match_officials = await jliga_officials_for_match(db, match_id)
+    # JLIGA_MATCH_CINEMATIC_V2: convert UTC to Almaty on the server.
+    # SQLAlchemy / PostgreSQL may return naive UTC values; mark as UTC explicitly.
+    from zoneinfo import ZoneInfo
+    from datetime import timezone as jliga_utc_timezone
+
+    match_date_almaty = None
+
+    if match.match_date is not None:
+        jliga_dt = match.match_date
+
+        if jliga_dt.tzinfo is None:
+            jliga_dt = jliga_dt.replace(
+                tzinfo=jliga_utc_timezone.utc
+            )
+
+        match_date_almaty = jliga_dt.astimezone(
+            ZoneInfo("Asia/Almaty")
+        )
+
     return await render_page(request, db, "match_detail.html", context={
         "match": match,
+        "match_date_almaty": match_date_almaty,
+        "match_officials": jliga_match_officials,
         "home_roster": home_roster,
         "away_roster": away_roster,
         "home_standing": home_standing,
@@ -2510,6 +2587,8 @@ async def admin_tournaments_list(
         selectinload(Tournament.matches).selectinload(Match.away_team)
     )
 
+    stmt = stmt.where(Tournament.season == "2027")
+
     if search:
         stmt = stmt.where(Tournament.name.ilike(f"%{search}%"))
     if season:
@@ -2553,7 +2632,7 @@ async def admin_tournaments_list(
             match_item.local_match_date = to_local_time(match_item.match_date)
 
     seasons_result = await db.execute(
-        select(Tournament.season).distinct().order_by(Tournament.season.desc())
+        select(Tournament.season).where(Tournament.season == "2027").distinct().order_by(Tournament.season.desc())
     )
     available_seasons = [s[0] for s in seasons_result.all() if s[0]]
 
@@ -2906,7 +2985,7 @@ async def admin_matches_list(
 
     now = datetime.now(timezone.utc)
 
-    stmt = select(Match).join(Tournament).options(
+    stmt = select(Match).join(Tournament).where(Tournament.season == "2027").options(
         selectinload(Match.home_team),
         selectinload(Match.away_team),
         selectinload(Match.tournament)
@@ -2978,7 +3057,7 @@ async def admin_matches_list(
     for m in matches:
         m.local_match_date = to_local_time(m.match_date)
 
-    tournaments = (await db.execute(select(Tournament).order_by(Tournament.name))).scalars().all()
+    tournaments = (await db.execute(select(Tournament).where(Tournament.season == "2027").order_by(Tournament.name))).scalars().all()
 
     return await render_page(request, db, "admin_matches.html", context={
         "user": user,
@@ -2992,7 +3071,7 @@ async def admin_matches_list(
 
 
 @router.get("/admin/matches/create")
-async def admin_match_create_form(request: Request, db: AsyncSession = Depends(get_db)):
+async def admin_match_create_form(request: Request, tournament_id: int | None = None, db: AsyncSession = Depends(get_db)):
     user = await get_admin_from_cookie(request, db)
     if isinstance(user, RedirectResponse): return user
 
@@ -3004,6 +3083,7 @@ async def admin_match_create_form(request: Request, db: AsyncSession = Depends(g
     tournaments = (
         await db.execute(
             select(Tournament)
+            .where(Tournament.season == "2027")
             .where(
                 Tournament.status.in_([
                     TournamentStatus.ACTIVE,
@@ -3018,12 +3098,25 @@ async def admin_match_create_form(request: Request, db: AsyncSession = Depends(g
         )
     ).scalars().all()
 
-    teams = (await db.execute(select(Team).order_by(Team.name))).scalars().all()
+    selected = next((t for t in tournaments if t.id == tournament_id), None)
+    if selected is None and tournament_id is not None:
+        raise HTTPException(404, 'Турнир для создания матча недоступен')
+    if selected is None and len(tournaments) == 1:
+        selected = tournaments[0]
+    teams = []
+    if selected is not None:
+        teams = (await db.scalars(
+            select(Team).join(TournamentTeam, TournamentTeam.team_id == Team.id)
+            .where(TournamentTeam.tournament_id == selected.id)
+            .order_by(Team.name.asc())
+        )).all()
     stadiums = await crud_stadium.get_multi(db, limit=100)
 
+    jliga_referees = (await db.scalars(select(JLReferee).order_by(JLReferee.last_name, JLReferee.first_name))).all()
+    jliga_official_assignments = {}
     return await render_page(request, db, "admin_match_form.html", context={
         "user": user, "match": None, "tournaments": tournaments,
-        "teams": teams, "stadiums": stadiums, "statuses": MatchStatus
+        "teams": teams, "stadiums": stadiums, "statuses": MatchStatus, "referees": jliga_referees, "official_assignments": jliga_official_assignments, "selected_tournament_id": selected.id if selected else None
     })
 
 
@@ -3037,6 +3130,8 @@ async def admin_match_create(
 ):
     user = await get_admin_from_cookie(request, db)
     if isinstance(user, RedirectResponse): return user
+
+    await jliga_require_match_participants(db, tournament_id, home_team_id, away_team_id)
 
     if home_team_id == away_team_id:
         raise HTTPException(status_code=400, detail="Команда не может играть сама с собой")
@@ -3062,12 +3157,15 @@ async def admin_match_create(
         except ValueError:
             pass
 
+    jliga_ids = await jliga_validate_official_form(db, await request.form())
     match_in = MatchCreate(
         tournament_id=tournament_id, home_team_id=home_team_id, away_team_id=away_team_id,
         match_date=parsed_date, stadium=stadium, status=status, round=round,
         group_name=group_name, stage=match_stage, stage_name=stage_name
     )
-    await crud_match.create(db, obj_in=match_in)
+    jliga_match = await crud_match.create(db, obj_in=match_in)
+    await jliga_assign_officials(db, jliga_match.id, jliga_ids)
+    await db.commit()
 
     if status == MatchStatus.FINISHED:
         from app.services.standings import StandingsService
@@ -3090,9 +3188,11 @@ async def admin_match_edit_form(match_id: int, request: Request, db: AsyncSessio
     teams = (await db.execute(select(Team).order_by(Team.name))).scalars().all()
     stadiums = await crud_stadium.get_multi(db, limit=100)
 
+    jliga_referees = (await db.scalars(select(JLReferee).order_by(JLReferee.last_name, JLReferee.first_name))).all()
+    jliga_official_assignments = {r.role:r.referee_id for r in (await db.scalars(select(JLMatchOfficial).where(JLMatchOfficial.match_id == match_id))).all()}
     return await render_page(request, db, "admin_match_form.html", context={
         "user": user, "match": match, "tournaments": tournaments,
-        "teams": teams, "stadiums": stadiums, "statuses": MatchStatus
+        "teams": teams, "stadiums": stadiums, "statuses": MatchStatus, "referees": jliga_referees, "official_assignments": jliga_official_assignments
     })
 
 
@@ -3124,6 +3224,8 @@ async def admin_match_edit(
     if not match:
         return RedirectResponse(url="/admin/matches", status_code=303)
 
+    await jliga_require_match_participants(db, tournament_id, home_team_id, away_team_id)
+
     if home_team_id == away_team_id:
         raise HTTPException(status_code=400, detail="Команда не может играть сама с собой")
 
@@ -3150,6 +3252,7 @@ async def admin_match_edit(
         except ValueError:
             pass
 
+    jliga_ids = await jliga_validate_official_form(db, await request.form())
     match_in = MatchUpdate(
         tournament_id=tournament_id, home_team_id=home_team_id, away_team_id=away_team_id,
         match_date=parsed_date, stadium=stadium, home_score=home_score, away_score=away_score,
@@ -3158,6 +3261,8 @@ async def admin_match_edit(
         status=status, round=round, group_name=group_name
     )
     await crud_match.update(db, db_obj=match, obj_in=match_in)
+    await jliga_assign_officials(db, match_id, jliga_ids)
+    await db.commit()
 
     from app.services.stats_recalc import StatsRecalculator
     from app.services.disqualifications import DisqualificationService
@@ -3202,13 +3307,16 @@ async def admin_players_list(request: Request, search: str = None, db: AsyncSess
 
     stmt = select(Player).order_by(Player.last_name, Player.first_name)
 
+    # JLIGA_ADMIN_PLAYERS_ID_SEARCH_V1
     if search:
-        stmt = stmt.where(
-            or_(
-                Player.last_name.ilike(f"%{search}%"),
-                Player.first_name.ilike(f"%{search}%")
-            )
-        )
+        query = search.strip()
+        filters = [
+            Player.last_name.ilike(f"%{query}%"),
+            Player.first_name.ilike(f"%{query}%"),
+        ]
+        if query.isdecimal():
+            filters.append(Player.id == int(query))
+        stmt = stmt.where(or_(*filters))
     stmt = stmt.limit(100)
 
     players = (await db.execute(stmt)).scalars().all()
@@ -3787,11 +3895,13 @@ async def match_protocol_print(match_id: int, request: Request, db: AsyncSession
     cards_data.sort(key=lambda x: x['minute'])
     own_goals_data.sort(key=lambda x: x['minute'])
 
+    jliga_match_officials = await jliga_officials_for_match(db, match_id)
     return templates.TemplateResponse(
         request=request,
         name="protocol_print.html",
         context={
             "match": match,
+            "match_officials": jliga_match_officials,
             "date_ru": date_ru,
             "home_roster": home_roster,
             "away_roster": away_roster,
@@ -5530,7 +5640,36 @@ def admin_registration_redirect(
 
 
 def verify_admin_form_origin(request: Request) -> None:
-    from urllib.parse import urlparse
+    # JLIGA_LOCAL_ORIGIN_FIX_V1
+    from urllib.parse import urlsplit
+
+    def get_origin(value):
+        if not value:
+            return None
+
+        parsed = urlsplit(value)
+
+        if (
+            parsed.scheme not in {"http", "https"}
+            or not parsed.hostname
+            or parsed.username is not None
+            or parsed.password is not None
+        ):
+            return None
+
+        try:
+            port = parsed.port
+        except ValueError:
+            return None
+
+        if port is None:
+            port = 443 if parsed.scheme == "https" else 80
+
+        return (
+            parsed.scheme.lower(),
+            parsed.hostname.lower(),
+            port,
+        )
 
     origin = request.headers.get("origin")
     referer = request.headers.get("referer")
@@ -5541,16 +5680,23 @@ def verify_admin_form_origin(request: Request) -> None:
             detail="Не удалось проверить источник запроса",
         )
 
-    source = origin or referer
-    parsed = urlparse(source)
+    actual = get_origin(origin or referer)
+    hostname = (request.url.hostname or "").lower()
 
-    actual = f"{parsed.scheme}://{parsed.netloc}".lower()
+    allowed = set()
 
-    allowed_origins = {
-        "https://jliga.kz",
-    }
+    # Рабочий сайт.
+    if hostname == "jliga.kz":
+        allowed.add(("https", "jliga.kz", 443))
 
-    if actual not in allowed_origins:
+    # Локальная разработка.
+    if hostname in {"localhost", "127.0.0.1", "::1"}:
+        local_origin = get_origin(str(request.base_url))
+
+        if local_origin is not None:
+            allowed.add(local_origin)
+
+    if actual is None or actual not in allowed:
         raise HTTPException(
             status_code=403,
             detail="Недопустимый источник запроса",
@@ -6212,40 +6358,20 @@ async def admin_add_registration_player(
     )
     position = validate_position(position)
 
-    photo_url = None
-
+    # Личность игрока фиксирована по ID; позицию и фотографию можно менять.
+    photo_url = existing.photo_url if existing is not None else None
     if existing is not None:
-        # Для существующего игрока берём
-        # официальные данные из основной БД.
-        if (
-            existing.date_of_birth is None
-            or existing.position is None
-            or not existing.photo_url
-        ):
-            raise HTTPException(
-                422,
-                "У существующего игрока не заполнены "
-                "дата рождения, позиция или фото. "
-                "Сначала исправьте его карточку.",
-            )
-
+        if existing.date_of_birth is None:
+            raise HTTPException(422, "У игрока отсутствует дата рождения в базе")
         first_name = existing.first_name
         last_name = existing.last_name
         birth_date = existing.date_of_birth
-        position = existing.position.value
-        photo_url = existing.photo_url
 
-    elif photo and photo.filename:
-        photo_url = await save_upload_file(
-            photo,
-            "players",
-        )
+    if photo and photo.filename:
+        photo_url = await save_upload_file(photo, "players")
 
     if not photo_url:
-        raise HTTPException(
-            422,
-            "Для нового игрока необходимо фото",
-        )
+        raise HTTPException(422, "Загрузите фотографию игрока")
 
     player = RegistrationPlayer(
         registration_id=registration.id,
@@ -6329,31 +6455,21 @@ async def admin_edit_registration_player(
     position = validate_position(position)
 
     if existing is not None:
-        if (
-            existing.date_of_birth is None
-            or existing.position is None
-            or not existing.photo_url
-        ):
-            raise HTTPException(
-                422,
-                "У выбранного игрока неполные данные "
-                "в основной базе",
-            )
+        if existing.date_of_birth is None:
+            raise HTTPException(422, "У игрока отсутствует дата рождения в базе")
 
-        # Привязка к существующему игроку.
-        # Его официальные данные не изменяем.
-
+        old_link_id = player.existing_player_id
         player.existing_player_id = existing.id
         player.first_name = existing.first_name
         player.last_name = existing.last_name
         player.birth_date = existing.date_of_birth
-        player.position = existing.position.value
-        player.photo_url = existing.photo_url
+        player.position = position
 
+        if photo and photo.filename:
+            player.photo_url = await save_upload_file(photo, "players")
+        elif old_link_id != existing.id or not player.photo_url:
+            player.photo_url = existing.photo_url
     else:
-        # Отвязка от основного Player означает,
-        # что при одобрении будет создан новый Player.
-
         player.existing_player_id = None
         player.first_name = first_name
         player.last_name = last_name
@@ -6361,16 +6477,10 @@ async def admin_edit_registration_player(
         player.position = position
 
         if photo and photo.filename:
-            player.photo_url = await save_upload_file(
-                photo,
-                "players",
-            )
+            player.photo_url = await save_upload_file(photo, "players")
 
-        if not player.photo_url:
-            raise HTTPException(
-                422,
-                "У нового игрока должно быть фото",
-            )
+    if not player.photo_url:
+        raise HTTPException(422, "Загрузите фотографию игрока")
 
     player.jersey_number = jersey_number
 
@@ -6425,3 +6535,52 @@ async def admin_delete_registration_player(
 
 
 
+
+# JLIGA_2027_MATCH_SIMILAR_V1
+
+@router.get('/admin/api/tournament-participants/{tournament_id}')
+async def jliga_match_eligible_teams(
+    tournament_id: int,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+):
+    admin = await get_admin_from_cookie(request, db)
+    if isinstance(admin, RedirectResponse):
+        raise HTTPException(status_code=401, detail='Требуется авторизация')
+    tournament = await db.get(Tournament, tournament_id)
+    if tournament is None:
+        raise HTTPException(status_code=404, detail='Турнир не найден')
+    teams = (await db.scalars(
+        select(Team)
+        .join(TournamentTeam, TournamentTeam.team_id == Team.id)
+        .where(TournamentTeam.tournament_id == tournament_id)
+        .order_by(Team.name.asc())
+    )).all()
+    return [{'id': team.id, 'name': team.name} for team in teams]
+
+
+async def jliga_require_match_participants(db: AsyncSession, tournament_id: int,
+                                           home_team_id: int, away_team_id: int) -> None:
+    tournament = await db.get(Tournament, tournament_id)
+    if tournament is None:
+        raise HTTPException(422, 'Выбранный турнир не существует')
+    if home_team_id == away_team_id:
+        raise HTTPException(422, 'Хозяева и гости должны различаться')
+    ids = set((await db.scalars(
+        select(TournamentTeam.team_id)
+        .where(TournamentTeam.tournament_id == tournament_id)
+        .where(TournamentTeam.team_id.in_([home_team_id, away_team_id]))
+    )).all())
+    if ids != {home_team_id, away_team_id}:
+        raise HTTPException(422, 'Обе команды должны быть участниками выбранного турнира')
+
+
+# JLIGA_REFEREES_STAGE2_V1: register admin pages
+from app.api.v1.referees_admin import router as jliga_referees_router
+router.include_router(jliga_referees_router)
+
+# JLIGA_OPTIONAL_OFFICIALS_V1
+
+# JLIGA_YOUTUBE_LIVE_V1
+from app.api.v1.youtube_lives import router as jliga_youtube_router
+router.include_router(jliga_youtube_router)

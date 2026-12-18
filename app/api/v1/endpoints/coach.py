@@ -1541,6 +1541,21 @@ async def submit_application(
 
     # Снова отправляем на модерацию.
 
+
+    # JLIGA_NUMBER_PREFLIGHT_AST_V2
+    # Проверяем номера перед изменением статуса заявки.
+
+    from app.services.registration_number_preflight import (
+        validate_official_jersey_numbers,
+    )
+
+    await validate_official_jersey_numbers(
+        db,
+        application.team_id,
+        application.tournament_id,
+        players,
+    )
+
     application.status = (
         RegistrationStatus.SUBMITTED.value
     )

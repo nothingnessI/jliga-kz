@@ -1,0 +1,181 @@
+
+{% extends "admin_base.html" %}
+
+{% block title %}
+Аккаунты тренеров | J-Liga
+{% endblock %}
+
+{% block page_heading %}
+Аккаунты тренеров
+{% endblock %}
+
+{% block admin_content %}
+<div class="container-fluid px-2 px-md-3 py-3">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h3 class="fw-bold mb-0">
+      Телефоны и пароли тренеров
+    </h3>
+
+    <a class="btn btn-outline-primary"
+       href="/admin/coach-applications">
+      Заявки тренеров
+    </a>
+  </div>
+
+  <p class="text-muted">
+    Меняй телефон для входа и при необходимости
+    задавай новый пароль. Пустое поле пароля
+    оставляет старый пароль без изменений.
+  </p>
+
+  {% if msg %}
+  <div class="alert alert-success">
+    {{ msg }}
+  </div>
+  {% endif %}
+
+  <form method="get"
+        class="input-group mb-4"
+        style="max-width:580px">
+    <input
+      name="q"
+      value="{{ q }}"
+      class="form-control"
+      placeholder="Имя, фамилия или номер телефона">
+
+    <button class="btn btn-primary">
+      Поиск
+    </button>
+  </form>
+
+  <div class="row g-3">
+    {% for coach in coaches %}
+    <div class="col-xl-6">
+      <div class="card shadow-sm h-100 border-0"
+           style="border-radius:15px">
+        <div class="card-body p-4">
+          <div class="fw-bold fs-5 mb-1">
+            {{ coach.last_name }}
+            {{ coach.first_name }}
+          </div>
+
+          <div class="text-muted small mb-3">
+            ID {{ coach.id }} ·
+            {% if coach.is_active %}
+              Активен
+            {% else %}
+              Заблокирован
+            {% endif %}
+          </div>
+
+          <form
+            method="post"
+            action="/admin/coaches/accounts/{{ coach.id }}"
+            autocomplete="off">
+
+            <label class="form-label fw-semibold"
+                   for="phone-{{ coach.id }}">
+              Номер телефона для входа
+            </label>
+
+            <input
+              id="phone-{{ coach.id }}"
+              class="form-control mb-3"
+              type="tel"
+              name="phone"
+              value="{{ coach.phone_normalized or coach.phone or '' }}"
+              pattern="\+?[0-9 ()-]{10,22}"
+              required
+              autocomplete="off">
+
+            <label class="form-label fw-semibold"
+                   for="pass-{{ coach.id }}">
+              Новый пароль
+            </label>
+
+            <div class="input-group mb-2">
+              <input
+                id="pass-{{ coach.id }}"
+                class="form-control"
+                type="password"
+                name="new_password"
+                minlength="8"
+                maxlength="72"
+                autocomplete="new-password"
+                placeholder="Оставь пустым, чтобы не менять">
+
+              <button
+                type="button"
+                class="btn btn-outline-secondary"
+                onclick="const x=document.getElementById('pass-{{ coach.id }}');x.type=x.type==='password'?'text':'password'">
+                Показать
+              </button>
+            </div>
+
+            <div class="text-muted small mb-3">
+              Новый номер станет логином тренера.
+              Новый пароль нужно сообщить тренеру
+              безопасным способом.
+            </div>
+
+            <button
+              class="btn btn-primary w-100"
+              type="submit"
+              onclick="return confirm('Сохранить изменения этого тренера?')">
+              Сохранить изменения
+            </button>
+          </form>
+
+<!-- JLIGA_COACH_TOGGLE_DELETE_V1 -->
+
+<form
+    method="post"
+    action="/admin/coaches/accounts/{{ coach.id }}/delete"
+    class="mt-3 pt-3 border-top"
+    onsubmit="return confirm('Удалить аккаунт тренера #{{ coach.id }}? Это действие нельзя отменить.');"
+>
+    <label
+        for="delete-coach-{{ coach.id }}"
+        class="form-label text-danger small fw-bold"
+    >
+        Удалить аккаунт тренера
+    </label>
+
+    <div class="input-group">
+        <input
+            id="delete-coach-{{ coach.id }}"
+            class="form-control"
+            name="confirmation"
+            required
+            pattern="{{ coach.id }}"
+            autocomplete="off"
+            placeholder="Введи ID {{ coach.id }}"
+        >
+
+        <button
+            type="submit"
+            class="btn btn-outline-danger"
+        >
+            Удалить тренера
+        </button>
+    </div>
+
+    <div class="form-text">
+        Если у тренера есть связанные заявки
+        или другие данные, удаление будет запрещено.
+    </div>
+</form>
+
+        </div>
+      </div>
+    </div>
+    {% else %}
+    <div class="col-12">
+      <div class="alert alert-secondary">
+        Тренеры не найдены.
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

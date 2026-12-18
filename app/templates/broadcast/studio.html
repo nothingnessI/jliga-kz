@@ -1339,7 +1339,96 @@ body {
 
 
 
-            <!-- BROADCAST GRAPHICS -->
+            
+<!-- JLIGA_STUDIO_REFEREE_ASSIGN_V1 -->
+<section
+    class="group"
+    id="jlRefereePanel"
+    style="
+        background:linear-gradient(135deg,#18263c,#111c2e);
+        border:1px solid #455d79;
+        border-radius:12px;
+        padding:16px;
+        margin:14px 0 20px
+    "
+>
+    <div class="heading" style="color:#c9f12d;font-size:14px">
+        ⚖ СУДЕЙСКАЯ БРИГАДА · НАЗНАЧЕНИЕ
+    </div>
+
+    <div class="hint" style="margin-bottom:12px">
+        Судьи сохраняются в базе выбранного матча.
+        Все четыре назначения необязательны.
+    </div>
+
+    <div class="grid2" style="gap:10px">
+        <label style="display:grid;gap:5px;font-weight:700">
+            Главный судья
+            <select class="field" data-jl-official="MAIN">
+                <option value="">Не назначен</option>
+            </select>
+        </label>
+
+        <label style="display:grid;gap:5px;font-weight:700">
+            Ассистент 1
+            <select class="field" data-jl-official="ASSISTANT_1">
+                <option value="">Не назначен</option>
+            </select>
+        </label>
+
+        <label style="display:grid;gap:5px;font-weight:700">
+            Ассистент 2
+            <select class="field" data-jl-official="ASSISTANT_2">
+                <option value="">Не назначен</option>
+            </select>
+        </label>
+
+        <label style="display:grid;gap:5px;font-weight:700">
+            Инспектор
+            <select class="field" data-jl-official="INSPECTOR">
+                <option value="">Не назначен</option>
+            </select>
+        </label>
+    </div>
+
+    <div class="row spaced" style="margin-top:14px;flex-wrap:wrap">
+        <button
+            id="jlRefereeSave"
+            type="button"
+            class="btn green"
+            style="flex:1;min-width:185px"
+        >
+            💾 Сохранить судей в БД
+        </button>
+
+        <button
+            id="jlRefereeReload"
+            type="button"
+            class="btn"
+        >
+            ↻ Обновить
+        </button>
+
+        <a
+            href="/admin/referees"
+            target="_blank"
+            rel="noopener"
+            style="color:#c9f12d"
+        >
+            База судей ↗
+        </a>
+    </div>
+
+    <div
+        id="jlRefereeMessage"
+        role="status"
+        style="font-size:12px;color:#bdd7f4;margin-top:10px"
+    >
+        Выбери или загрузи матч.
+    </div>
+</section>
+
+<!-- BROADCAST GRAPHICS -->
 
 
 
@@ -1602,6 +1691,15 @@ body {
                         ◷ События матча
 
                     </button>
+<!-- JLIGA_BROADCAST_REFEREES_V1 -->
+<button
+    type="button"
+    class="btn"
+    id="jligaRefereesGraphic"
+>
+    ⚖ Судейская бригада
+</button>
+
 
 
 
@@ -4150,6 +4248,66 @@ async function loadEvents(silent = false) {
 
 
 
+
+// JLIGA_EVENTS_CLOCK_V3_STUDIO
+// Display a recorded goal/card for 5 seconds, without overwriting newer graphics.
+async function jligaEventPopupV3(eventType, team, player, minute) {
+    const eventTypes = {
+        goal: ['GOAL', 'ГОЛ'],
+        penalty_goal: ['GOAL', 'ГОЛ С ПЕНАЛЬТИ'],
+        own_goal: ['GOAL', 'АВТОГОЛ'],
+        yellow_card: ['YELLOW_CARD', 'ЖЁЛТАЯ КАРТОЧКА'],
+        red_card: ['RED_CARD', 'КРАСНАЯ КАРТОЧКА']
+    };
+    const meta = eventTypes[String(eventType).toLowerCase()];
+    if (!meta) return;
+    const [graphicType, title] = meta;
+    const eventId = `jliga:event:${Date.now()}:${Math.random()}`;
+    const payload = {
+        text: title,
+        player_name: player.name || `${player.last_name || ''} ${player.first_name || ''}`.trim(),
+        team_name: team.name || team.short_name || '',
+        minute,
+        __jliga_event_key: eventId,
+        __jliga_event_at: Date.now()
+    };
+    try {
+        const latest = await api(BASE);
+        const next = await api(`${BASE}/commands`, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                action: 'SHOW_GRAPHIC',
+                expected_revision: latest.revision,
+                payload: {graphic_type: graphicType, payload}
+            })
+        });
+        applyState(next);
+    } catch (error) {
+        console.warn('J-Liga: событие записано, но графика не показана:', error);
+        return;
+    }
+    window.setTimeout(async () => {
+        try {
+            const latest = await api(BASE);
+            if (latest.active_graphic !== graphicType ||
+                latest.graphic_payload?.__jliga_event_key !== eventId) return;
+            const next = await api(`${BASE}/commands`, {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({
+                    action: 'HIDE_GRAPHIC',
+                    expected_revision: latest.revision,
+                    payload: {}
+                })
+            });
+            applyState(next);
+        } catch (error) {
+            console.warn('J-Liga: ошибка автоматического скрытия:', error);
+        }
+    }, 5000);
+}
+
 async function addEvent(
 
     team,
@@ -4273,6 +4431,7 @@ async function addEvent(
 
 
         timeline = result.events;
+        void jligaEventPopupV3(event_type, team, player, minute);
 
 
 
@@ -7204,6 +7363,479 @@ init();
     setInterval(render, 900);
 
     render();
+})();
+</script>
+
+
+
+
+
+
+<!-- JLIGA_BROADCAST_REFEREES_V1 -->
+<script>
+(() => {
+    const button = document.getElementById(
+        "jligaRefereesGraphic"
+    );
+
+    if (!button) return;
+
+    let busy = false;
+
+    button.addEventListener("click", async () => {
+        if (busy) return;
+
+        busy = true;
+        button.disabled = true;
+
+        try {
+            const response = await fetch(
+                `${BASE}/referees`,
+                {
+                    credentials: "same-origin",
+                    cache: "no-store"
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    `HTTP ${response.status}`
+                );
+            }
+
+            const data = await response.json();
+
+            if (
+                !data ||
+                !Array.isArray(data.referees)
+            ) {
+                throw new Error(
+                    "Неверный ответ сервера"
+                );
+            }
+
+            await showGraphic(
+                "MATCH_INFO",
+                {
+                    template: "JLIGA_REFEREES_V1",
+                    match_id: data.match_id,
+                    referees: data.referees
+                },
+                "referees"
+            );
+
+        } catch (error) {
+            statusMessage(
+                "Судейская бригада: " +
+                error.message,
+                true
+            );
+
+        } finally {
+            busy = false;
+            button.disabled = false;
+        }
+    });
+})();
+</script>
+
+
+
+<!-- JLIGA_CLOCK_AUTOSTOP_STABLE_V4 -->
+<script>
+(() => {
+    'use strict';
+
+    const studio = window.JLigaStudio;
+
+    if (!studio ||
+        typeof studio.command !== 'function') {
+        return;
+    }
+
+    if (window.__jligaClockAutostopV4) return;
+    window.__jligaClockAutostopV4 = true;
+
+    const elem = id => document.getElementById(id);
+
+    let inFlight = false;
+    let handled = null;
+    let prevRunning = false;
+    let nextTry = 0;
+
+    function field(id, fallback) {
+        const raw = elem(id)?.value;
+        const value = Number(raw);
+
+        return raw !== '' &&
+               Number.isFinite(value) &&
+               value > 0
+            ? value
+            : fallback;
+    }
+
+    function phaseLimit(phase) {
+        const half = field('jlHalf', 45);
+        const pause = field('jlBreak', 15);
+        const extra = field('jlExtra', 15);
+        const extraPause = field('jlExtraBreak', 5);
+
+        const limits = {
+            FIRST_HALF: half,
+            HALF_TIME: pause,
+            SECOND_HALF: 2 * half,
+            EXTRA_TIME_FIRST: 2 * half + extra,
+            EXTRA_TIME_BREAK: extraPause,
+            EXTRA_TIME_SECOND: 2 * half + 2 * extra
+        };
+
+        return Object.prototype.hasOwnProperty.call(
+            limits, phase
+        )
+            ? Math.round(limits[phase] * 60000)
+            : null;
+    }
+
+    async function watch() {
+        const state = studio.getState?.();
+
+        if (!state || inFlight) return;
+
+        const limit = phaseLimit(state.phase);
+
+        if (limit === null) return;
+
+        const identity = [
+            state.match_id ?? '',
+            state.phase,
+            limit
+        ].join(':');
+
+        const running = Boolean(state.clock_running);
+
+        const ms =
+            typeof currentMs === 'function'
+                ? Number(currentMs())
+                : Number(
+                    state.current_elapsed_ms ??
+                    state.elapsed_ms ??
+                    0
+                );
+
+        // Новый этап или новый запуск часов.
+        if (
+            handled &&
+            (
+                handled !== identity ||
+                (
+                    running &&
+                    !prevRunning &&
+                    ms < limit - 500
+                )
+            )
+        ) {
+            handled = null;
+        }
+
+        prevRunning = running;
+
+        if (
+            !running ||
+            !Number.isFinite(ms) ||
+            ms < limit ||
+            handled === identity
+        ) {
+            return;
+        }
+
+        if (Date.now() < nextTry) return;
+
+        // Блокируем повторные команды ДО await.
+        handled = identity;
+        inFlight = true;
+
+        try {
+            const paused = await studio.command(
+                'PAUSE_CLOCK'
+            );
+
+            if (!paused) {
+                handled = null;
+                nextTry = Date.now() + 2000;
+                return;
+            }
+
+            // Выравниваем время ровно один раз.
+            const result = await studio.command(
+                'SET_CLOCK',
+                {elapsed_ms: limit}
+            );
+
+            if (!result) {
+                console.warn(
+                    'J-Liga: часы остановлены, ' +
+                    'но точное время не установлено.'
+                );
+            }
+
+        } catch (error) {
+            handled = null;
+            nextTry = Date.now() + 2000;
+
+            console.warn(
+                'J-Liga clock autostop:',
+                error
+            );
+
+        } finally {
+            inFlight = false;
+        }
+    }
+
+    window.setInterval(
+        () => { void watch(); },
+        350
+    );
+
+    void watch();
+})();
+</script>
+
+
+<!-- JLIGA_STUDIO_REFEREE_ASSIGN_V1: controller -->
+<script>
+(() => {
+    'use strict';
+
+    const studio = window.JLigaStudio;
+    const panel = document.getElementById('jlRefereePanel');
+
+    if (!studio || !panel) return;
+
+    const selects = [
+        ...panel.querySelectorAll('[data-jl-official]')
+    ];
+
+    const message = document.getElementById('jlRefereeMessage');
+    const saveBtn = document.getElementById('jlRefereeSave');
+    const reloadBtn = document.getElementById('jlRefereeReload');
+
+    let loadedMatch = null;
+    let loading = false;
+    let saving = false;
+
+    const currentId = () =>
+        Number(studio.getState?.()?.match_id || 0);
+
+    function status(text, error = false) {
+        message.textContent = text;
+        message.style.color = error ? '#ff9f9f' : '#bdd7f4';
+    }
+
+    function enabled(value) {
+        selects.forEach(s => s.disabled = !value);
+        saveBtn.disabled = !value;
+        reloadBtn.disabled = !value;
+    }
+
+    function reset() {
+        selects.forEach(s => {
+            s.replaceChildren(
+                new Option('Не назначен', '')
+            );
+        });
+
+        enabled(false);
+    }
+
+    async function load(force = false) {
+        const id = currentId();
+
+        if (
+            saving ||
+            loading ||
+            (!force && id === loadedMatch)
+        ) {
+            return;
+        }
+
+        if (!id) {
+            loadedMatch = null;
+            reset();
+            status('Выбери и загрузи матч.');
+            return;
+        }
+
+        loading = true;
+        enabled(false);
+
+        status(
+            'Загружаю судей для матча #' + id + '...'
+        );
+
+        try {
+            const response = await fetch(
+                `/admin/api/broadcast/match-officials?match_id=${id}`,
+                {
+                    credentials: 'same-origin',
+                    cache: 'no-store'
+                }
+            );
+
+            if (!response.ok) {
+                throw new Error(
+                    'HTTP ' + response.status
+                );
+            }
+
+            const data = await response.json();
+
+            if (currentId() !== id) return;
+
+            selects.forEach(select => {
+                const role = select.dataset.jlOfficial;
+
+                select.replaceChildren(
+                    new Option('Не назначен', '')
+                );
+
+                for (const person of data.referees) {
+                    select.add(
+                        new Option(
+                            `#${person.id} — ${person.name}`,
+                            String(person.id)
+                        )
+                    );
+                }
+
+                select.value = String(
+                    data.assignments?.[role] || ''
+                );
+            });
+
+            loadedMatch = id;
+            enabled(true);
+
+            status(
+                'Матч #' + id +
+                ': назначения загружены.'
+            );
+
+        } catch (error) {
+            loadedMatch = null;
+            reset();
+
+            status(
+                'Ошибка загрузки: ' + error.message,
+                true
+            );
+
+        } finally {
+            loading = false;
+        }
+    }
+
+    saveBtn.addEventListener('click', async () => {
+        const id = currentId();
+
+        if (
+            !id ||
+            id !== loadedMatch ||
+            saving ||
+            loading
+        ) {
+            return;
+        }
+
+        const ids = selects
+            .map(s => s.value)
+            .filter(Boolean);
+
+        if (new Set(ids).size !== ids.length) {
+            status(
+                'Нельзя назначить одного человека на две роли.',
+                true
+            );
+            return;
+        }
+
+        saving = true;
+        enabled(false);
+
+        status('Сохраняю судей в базу...');
+
+        const assignments = Object.fromEntries(
+            selects
+                .filter(s => s.value)
+                .map(s => [
+                    s.dataset.jlOfficial,
+                    Number(s.value)
+                ])
+        );
+
+        try {
+            const response = await fetch(
+                '/admin/api/broadcast/match-officials',
+                {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        match_id: id,
+                        assignments
+                    })
+                }
+            );
+
+            let data = {};
+
+            try {
+                data = await response.json();
+            } catch (_) {}
+
+            if (!response.ok) {
+                throw new Error(
+                    data.detail ||
+                    'HTTP ' + response.status
+                );
+            }
+
+            status(
+                '✓ Судьи сохранены в БД для матча #' +
+                id +
+                '. Плашка и протокол используют эти данные.'
+            );
+
+        } catch (error) {
+            status(
+                'Ошибка сохранения: ' + error.message,
+                true
+            );
+
+        } finally {
+            saving = false;
+
+            if (currentId() === id) {
+                enabled(true);
+            } else {
+                loadedMatch = null;
+                void load(true);
+            }
+        }
+    });
+
+    reloadBtn.addEventListener('click', () => {
+        void load(true);
+    });
+
+    reset();
+    void load();
+
+    window.setInterval(() => {
+        void load();
+    }, 1100);
 })();
 </script>
 

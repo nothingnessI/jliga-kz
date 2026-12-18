@@ -1,3 +1,57 @@
+
+# JLIGA_REFEREES_STAGE2_V1
+from app.services.referee_stats import assign_officials as jliga_assign_officials
+from app.models.referee import Referee as JLReferee, MatchOfficial as JLMatchOfficial
+
+async def jliga_validate_official_form(db, form):
+    from fastapi import HTTPException
+    from app.services.referee_stats import ROLES
+
+    selected = {}
+
+    for role in ROLES:
+        raw = str(form.get("official_" + role) or "").strip()
+
+        if not raw:
+            continue
+
+        if not raw.isdecimal() or int(raw) <= 0:
+            raise HTTPException(422, "Некорректный ID судьи")
+
+        selected[role] = int(raw)
+
+    ids = list(selected.values())
+
+    if len(ids) != len(set(ids)):
+        raise HTTPException(
+            422,
+            "Один человек не может занимать две роли в матче",
+        )
+
+    if ids:
+        found = (
+            await db.scalars(
+                select(JLReferee.id).where(
+                    JLReferee.id.in_(ids)
+                )
+            )
+        ).all()
+
+        if len(set(found)) != len(ids):
+            raise HTTPException(
+                422,
+                "Некоторые выбранные судьи не найдены",
+            )
+
+    return selected
+
+
+async def jliga_officials_for_match(db, match_id):
+    rows = (await db.execute(select(JLMatchOfficial, JLReferee).join(JLReferee, JLReferee.id == JLMatchOfficial.referee_id).where(JLMatchOfficial.match_id == match_id))).all()
+    titles = {'MAIN':'Главный судья','ASSISTANT_1':'Ассистент 1','ASSISTANT_2':'Ассистент 2','INSPECTOR':'Инспектор'}
+    data = [{'role':x.role, 'role_title':titles.get(x.role,x.role), 'id':r.id, 'last_name':r.last_name, 'first_name':r.first_name, 'photo_url':r.photo_url} for x,r in rows]
+    return sorted(data, key=lambda x: list(titles).index(x['role']) if x['role'] in titles else 99)
+
 # JLIGA_EXISTING_PLAYER_EDIT_V1
 # JLIGA_COACH_FIX_20261210_V5
 from collections import defaultdict
@@ -1591,8 +1645,30 @@ async def match_protocol_page(match_id: int, request: Request, db: AsyncSession 
                     events_by_player[e.player_id] = []
                 events_by_player[e.player_id].append(e)
 
+    jliga_match_officials = await jliga_officials_for_match(db, match_id)
+    # JLIGA_MATCH_CINEMATIC_V2: convert UTC to Almaty on the server.
+    # SQLAlchemy / PostgreSQL may return naive UTC values; mark as UTC explicitly.
+    from zoneinfo import ZoneInfo
+    from datetime import timezone as jliga_utc_timezone
+
+    match_date_almaty = None
+
+    if match.match_date is not None:
+        jliga_dt = match.match_date
+
+        if jliga_dt.tzinfo is None:
+            jliga_dt = jliga_dt.replace(
+                tzinfo=jliga_utc_timezone.utc
+            )
+
+        match_date_almaty = jliga_dt.astimezone(
+            ZoneInfo("Asia/Almaty")
+        )
+
     return await render_page(request, db, "match_detail.html", context={
         "match": match,
+        "match_date_almaty": match_date_almaty,
+        "match_officials": jliga_match_officials,
         "home_roster": home_roster,
         "away_roster": away_roster,
         "home_standing": home_standing,
@@ -3036,9 +3112,11 @@ async def admin_match_create_form(request: Request, tournament_id: int | None = 
         )).all()
     stadiums = await crud_stadium.get_multi(db, limit=100)
 
+    jliga_referees = (await db.scalars(select(JLReferee).order_by(JLReferee.last_name, JLReferee.first_name))).all()
+    jliga_official_assignments = {}
     return await render_page(request, db, "admin_match_form.html", context={
         "user": user, "match": None, "tournaments": tournaments,
-        "teams": teams, "stadiums": stadiums, "statuses": MatchStatus, "selected_tournament_id": selected.id if selected else None
+        "teams": teams, "stadiums": stadiums, "statuses": MatchStatus, "referees": jliga_referees, "official_assignments": jliga_official_assignments, "selected_tournament_id": selected.id if selected else None
     })
 
 
@@ -3084,7 +3162,9 @@ async def admin_match_create(
         match_date=parsed_date, stadium=stadium, status=status, round=round,
         group_name=group_name, stage=match_stage, stage_name=stage_name
     )
-    await crud_match.create(db, obj_in=match_in)
+    jliga_match = await crud_match.create(db, obj_in=match_in)
+
+    await db.commit()
 
     if status == MatchStatus.FINISHED:
         from app.services.standings import StandingsService
@@ -3107,9 +3187,11 @@ async def admin_match_edit_form(match_id: int, request: Request, db: AsyncSessio
     teams = (await db.execute(select(Team).order_by(Team.name))).scalars().all()
     stadiums = await crud_stadium.get_multi(db, limit=100)
 
+    jliga_referees = (await db.scalars(select(JLReferee).order_by(JLReferee.last_name, JLReferee.first_name))).all()
+    jliga_official_assignments = {r.role:r.referee_id for r in (await db.scalars(select(JLMatchOfficial).where(JLMatchOfficial.match_id == match_id))).all()}
     return await render_page(request, db, "admin_match_form.html", context={
         "user": user, "match": match, "tournaments": tournaments,
-        "teams": teams, "stadiums": stadiums, "statuses": MatchStatus
+        "teams": teams, "stadiums": stadiums, "statuses": MatchStatus, "referees": jliga_referees, "official_assignments": jliga_official_assignments
     })
 
 
@@ -3177,6 +3259,8 @@ async def admin_match_edit(
         status=status, round=round, group_name=group_name
     )
     await crud_match.update(db, db_obj=match, obj_in=match_in)
+
+    await db.commit()
 
     from app.services.stats_recalc import StatsRecalculator
     from app.services.disqualifications import DisqualificationService
@@ -3809,11 +3893,13 @@ async def match_protocol_print(match_id: int, request: Request, db: AsyncSession
     cards_data.sort(key=lambda x: x['minute'])
     own_goals_data.sort(key=lambda x: x['minute'])
 
+    jliga_match_officials = await jliga_officials_for_match(db, match_id)
     return templates.TemplateResponse(
         request=request,
         name="protocol_print.html",
         context={
             "match": match,
+            "match_officials": jliga_match_officials,
             "date_ru": date_ru,
             "home_roster": home_roster,
             "away_roster": away_roster,
@@ -6486,3 +6572,15 @@ async def jliga_require_match_participants(db: AsyncSession, tournament_id: int,
     if ids != {home_team_id, away_team_id}:
         raise HTTPException(422, 'Обе команды должны быть участниками выбранного турнира')
 
+
+# JLIGA_REFEREES_STAGE2_V1: register admin pages
+from app.api.v1.referees_admin import router as jliga_referees_router
+router.include_router(jliga_referees_router)
+
+# JLIGA_OPTIONAL_OFFICIALS_V1
+
+# JLIGA_YOUTUBE_LIVE_V1
+from app.api.v1.youtube_lives import router as jliga_youtube_router
+router.include_router(jliga_youtube_router)
+
+# JLIGA_STUDIO_REFEREE_ASSIGN_V1: assignments are edited only in Broadcast Studio

@@ -360,5 +360,11 @@
         </div>
     </div>
 
+
+<!-- JLIGA_REFEREES_STAGE2_V1 -->
+{% if match_officials %}<section class="card my-4"><div class="card-body"><h5>Судейская бригада</h5><div class="row g-3">
+{% for official in match_officials %}<div class="col-md-6"><div class="d-flex align-items-center gap-2">{% if official.photo_url %}<img src="{{ official.photo_url }}" alt="" style="width:48px;height:48px;object-fit:cover;border-radius:8px">{% endif %}<div><small class="text-muted">{{ official.role_title }}</small><div><strong>{{ official.last_name }} {{ official.first_name }}</strong></div></div></div></div>{% endfor %}
+</div></div></section>{% endif %}
+
 </body>
 </html>

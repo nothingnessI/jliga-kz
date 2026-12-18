@@ -1215,6 +1215,10 @@
 
 
 
+        <!-- JLIGA_REFEREES_STAGE2_V1 -->
+        <a href="/admin/referees" class="nav-link"><i class="bi bi-person-badge me-2"></i> Судьи</a>
+        <!-- JLIGA_YOUTUBE_LIVE_V1 -->
+        <a href="/admin/youtube-lives" class="nav-link"><i class="bi bi-youtube me-2"></i> Трансляции YouTube</a>
         <a href="/admin/players" class="nav-link">
 
             <i class="bi bi-person"></i>
@@ -2019,6 +2023,36 @@
 
     <script src="/static/js/jliga-responsive.js" defer data-jliga-responsive></script>
 <script src="/static/js/jliga-admin-2027.js"></script>
+
+<!-- JLIGA_COACH_GUIDE_ADMIN_ACCOUNTS_V1 -->
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  if (
+    document.querySelector(
+      'a[href="/admin/coaches/accounts"]'
+    )
+  ) return;
+
+  const sidebar = document.querySelector('.sidebar');
+  if (!sidebar) return;
+
+  const link = document.createElement('a');
+  link.href = '/admin/coaches/accounts';
+  link.className = 'nav-link';
+  link.style.cssText =
+    'display:block;padding:12px 20px;' +
+    'color:#e1edf7;text-decoration:none;font-weight:700';
+
+  link.textContent = '⚙ Аккаунты тренеров';
+
+  const old = sidebar.querySelector(
+    'a[href^="/admin/coach-applications"]'
+  );
+
+  if (old) old.before(link);
+  else sidebar.append(link);
+});
+</script>
 </body>
 
 </html>

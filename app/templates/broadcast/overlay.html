@@ -1067,6 +1067,156 @@ body.debug #connection {
         cover !important;
 }
 
+
+/* JLIGA_BROADCAST_REFEREES_V1 */
+
+#graphic.jl-referees-card {
+    left: 50% !important;
+    top: 50% !important;
+    bottom: auto !important;
+
+    width: 1130px !important;
+    max-height: 850px !important;
+
+    transform: translate(-50%, -50%) !important;
+
+    border-radius: 16px;
+    overflow: hidden;
+
+    animation:
+        jl-referees-enter .22s ease-out both;
+
+    filter:
+        drop-shadow(0 22px 33px #000b);
+}
+
+@keyframes jl-referees-enter {
+    from {
+        opacity: 0;
+        transform:
+            translate(-50%, -47%) scale(.97);
+    }
+
+    to {
+        opacity: 1;
+        transform:
+            translate(-50%, -50%) scale(1);
+    }
+}
+
+#graphic.jl-referees-card .g-head {
+    background: #c9f12d !important;
+    color: #151b38 !important;
+
+    padding: 24px 34px !important;
+
+    font-size: 31px !important;
+    font-weight: 1000;
+
+    letter-spacing: 2px;
+
+    border-radius: 15px 15px 0 0;
+}
+
+#graphic.jl-referees-card .g-body {
+    background:
+        linear-gradient(
+            140deg,
+            #1a2949,
+            #10182e
+        ) !important;
+
+    padding: 36px !important;
+
+    border: 2px solid #48566f;
+    border-top: 0;
+
+    border-radius: 0 0 15px 15px;
+}
+
+.jl-referees-grid {
+    display: grid;
+
+    grid-template-columns:
+        repeat(2, minmax(0, 1fr));
+
+    gap: 18px;
+}
+
+.jl-referee-person {
+    display: flex;
+    align-items: center;
+
+    gap: 20px;
+    padding: 22px;
+
+    border-radius: 13px;
+
+    background: #ffffff0b;
+    border: 1px solid #ffffff26;
+
+    min-height: 156px;
+}
+
+.jl-referee-photo {
+    width: 105px;
+    height: 116px;
+
+    border-radius: 11px;
+
+    object-fit: cover;
+
+    border: 2px solid #c9f12d;
+
+    flex: none;
+
+    background: #2b3c58;
+}
+
+.jl-referee-placeholder {
+    display: grid;
+    place-items: center;
+
+    font-size: 40px;
+    color: #c9f12d;
+}
+
+.jl-referee-information {
+    min-width: 0;
+}
+
+.jl-referee-role {
+    color: #c9f12d;
+
+    letter-spacing: 1.2px;
+
+    font-size: 15px;
+    font-weight: 900;
+
+    margin-bottom: 15px;
+}
+
+.jl-referee-name {
+    font-size: 26px;
+    font-weight: 950;
+
+    line-height: 1.18;
+
+    overflow-wrap: anywhere;
+    text-transform: uppercase;
+}
+
+.jl-referees-foot {
+    margin-top: 23px;
+
+    color: #aabbd1;
+
+    text-align: center;
+    font-size: 15px;
+
+    letter-spacing: 1px;
+}
+
 </style>
 
 <!-- JLIGA_KIT_COLORS_2026 -->
@@ -2633,6 +2783,123 @@ function genericGraphic(type, payload) {
    SELECT ACTIVE GRAPHIC
    ============================================ */
 
+
+// JLIGA_EVENTS_CLOCK_V3_OVERLAY
+// A graphic event remains visible for five seconds, even if state refreshes.
+let jligaPopupSignatureV3 = null;
+let jligaPopupExpiresV3 = 0;
+let jligaPopupTimerV3 = null;
+
+
+// JLIGA_BROADCAST_REFEREES_V1
+
+function jligaRefereesGraphic(payload) {
+    const body = panel(
+        "jl-referees-card",
+        "СУДЕЙСКАЯ БРИГАДА"
+    );
+
+    const grid = add(
+        body,
+        "div",
+        "jl-referees-grid"
+    );
+
+    const roles = [
+        ["MAIN", "ГЛАВНЫЙ СУДЬЯ"],
+        ["ASSISTANT_1", "АССИСТЕНТ 1"],
+        ["ASSISTANT_2", "АССИСТЕНТ 2"],
+        ["INSPECTOR", "ИНСПЕКТОР"]
+    ];
+
+    const people = Array.isArray(
+        payload.referees
+    )
+        ? payload.referees
+        : [];
+
+    for (const [code, label] of roles) {
+        const judge = people.find(
+            person =>
+                person &&
+                person.role === code
+        ) || {};
+
+        const card = add(
+            grid,
+            "div",
+            "jl-referee-person"
+        );
+
+        const url = String(
+            judge.photo_url || ""
+        );
+
+        if (
+            /^\/static\/uploads\/referees\/[a-zA-Z0-9_.-]+$/.test(url)
+        ) {
+            const photo = add(
+                card,
+                "img",
+                "jl-referee-photo"
+            );
+
+            photo.src = url;
+            photo.alt = "";
+
+            photo.onerror = () => {
+                photo.replaceWith(
+                    node(
+                        "div",
+                        "jl-referee-photo jl-referee-placeholder",
+                        "⚖"
+                    )
+                );
+            };
+
+        } else {
+            add(
+                card,
+                "div",
+                "jl-referee-photo jl-referee-placeholder",
+                "⚖"
+            );
+        }
+
+        const info = add(
+            card,
+            "div",
+            "jl-referee-information"
+        );
+
+        add(
+            info,
+            "div",
+            "jl-referee-role",
+            label
+        );
+
+        const name = [
+            judge.last_name,
+            judge.first_name
+        ].filter(Boolean).join(" ").trim();
+
+        add(
+            info,
+            "div",
+            "jl-referee-name",
+            name || "НЕ НАЗНАЧЕН"
+        );
+    }
+
+    add(
+        body,
+        "div",
+        "jl-referees-foot",
+        "J-LIGA  •  ОФИЦИАЛЬНЫЕ ЛИЦА МАТЧА"
+    );
+}
+
 function renderGraphic() {
     const outer = $("graphic");
     const weather = $("weatherAlmaty");
@@ -2730,6 +2997,8 @@ function renderGraphic() {
     } else if (type === "COMPARISON") {
         comparisonGraphic();
 
+    } else if (type === "MATCH_INFO" && payload.template === "JLIGA_REFEREES_V1") {
+        jligaRefereesGraphic(payload);
     } else if (type === "MATCH_INFO") {
         matchInfo(payload);
 
@@ -2824,6 +3093,38 @@ function renderGraphic() {
 
 
     outer.classList.remove("hidden");
+
+    // JLIGA_EVENTS_CLOCK_V3_OVERLAY
+    const jligaIsPopupV3 = [
+        'GOAL', 'YELLOW_CARD', 'RED_CARD', 'SUBSTITUTION'
+    ].includes(type);
+    if (jligaIsPopupV3) {
+        // Do NOT include state.revision; refresh must not restart the timer.
+        const signature = `${type}:${JSON.stringify(payload)}`;
+        if (signature !== jligaPopupSignatureV3) {
+            jligaPopupSignatureV3 = signature;
+            const startedAt = Number(payload.__jliga_event_at);
+            jligaPopupExpiresV3 = Number.isFinite(startedAt) && startedAt > 0
+                ? startedAt + 5000 : Date.now() + 5000;
+        }
+        if (jligaPopupTimerV3 !== null) clearTimeout(jligaPopupTimerV3);
+        const left = jligaPopupExpiresV3 - Date.now();
+        if (left <= 0) {
+            outer.classList.add('hidden');
+            jligaPopupTimerV3 = null;
+        } else {
+            jligaPopupTimerV3 = window.setTimeout(() => {
+                outer.classList.add('hidden');
+                jligaPopupTimerV3 = null;
+            }, left);
+        }
+    } else {
+        if (jligaPopupTimerV3 !== null) clearTimeout(jligaPopupTimerV3);
+        jligaPopupTimerV3 = null;
+        jligaPopupSignatureV3 = null;
+        jligaPopupExpiresV3 = 0;
+    }
+
 }
 
 

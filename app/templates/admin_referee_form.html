@@ -1,0 +1,10 @@
+{% extends 'admin_base.html' %}
+{% block admin_content %}
+<h3>{{ 'Редактировать судью' if referee else 'Добавить судью' }}</h3>
+<form enctype="multipart/form-data" method="post" action="{% if referee %}/admin/referees/{{ referee.id }}/edit{% else %}/admin/referees/create{% endif %}" class="card card-body" style="max-width:650px">
+<label class="form-label">Фамилия *</label><input class="form-control mb-3" name="last_name" required maxlength="100" value="{{ referee.last_name if referee else '' }}">
+<label class="form-label">Имя *</label><input class="form-control mb-3" name="first_name" required maxlength="100" value="{{ referee.first_name if referee else '' }}">
+<label class="form-label">Дата рождения *</label><input class="form-control mb-3" name="date_of_birth" required type="date" value="{{ referee.date_of_birth.isoformat() if referee else '' }}">
+<label class="form-label">Фото</label>{% if referee and referee.photo_url %}<img src="{{ referee.photo_url }}" style="width:130px;height:130px;object-fit:cover" class="mb-2">{% endif %}<input class="form-control mb-3" name="photo" type="file" accept=".jpg,.jpeg,.png,.webp,image/*">
+<div class="d-flex gap-2"><button class="btn btn-success">Сохранить</button><a class="btn btn-outline-secondary" href="/admin/referees">Назад</a></div></form>
+{% endblock %}

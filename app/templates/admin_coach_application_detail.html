@@ -311,10 +311,10 @@
 } %}
 
 {% set positions = [
-    ("goalkeeper", "Вратарь"),
-    ("defender", "Защитник"),
-    ("midfielder", "Полузащитник"),
-    ("forward", "Нападающий")
+    ("Вратарь", "Вратарь"),
+    ("Защитник", "Защитник"),
+    ("Полузащитник", "Полузащитник"),
+    ("Нападающий", "Нападающий")
 ] %}
 
 <div class="mb-4 d-flex justify-content-between align-items-center flex-wrap gap-3">
@@ -1699,6 +1699,38 @@ document.addEventListener("DOMContentLoaded", function () {
 
                                 // Проверяем, что позиция игрока
                                 // есть среди доступных значений.
+
+                                // JLIGA_POSITION_SYNC_VERIFIED_V3
+                                // Приведение позиции, возвращённой API, к PlayerPosition.
+                                const rawPosition = (
+                                    player.position && typeof player.position === "object"
+                                ) ? (player.position.value || player.position.name || "")
+                                  : String(player.position || "");
+                                const positionAliases = {
+                                "goalkeeper": "Вратарь",
+                                "вратарь": "Вратарь",
+                                "playerposition.goalkeeper": "Вратарь",
+                                "defender": "Защитник",
+                                "защитник": "Защитник",
+                                "playerposition.defender": "Защитник",
+                                "midfielder": "Полузащитник",
+                                "полузащитник": "Полузащитник",
+                                "playerposition.midfielder": "Полузащитник",
+                                "forward": "Нападающий",
+                                "нападающий": "Нападающий",
+                                "playerposition.forward": "Нападающий"
+};
+                                const positionKey = String(rawPosition).trim().toLowerCase();
+                                const mappedPosition = positionAliases[positionKey] || String(rawPosition).trim();
+                                if (mappedPosition) {
+                                    const matched = Array.from(position.options).find(function (opt) {
+                                        return opt.value.trim().toLowerCase() === mappedPosition.toLowerCase()
+                                            || opt.textContent.trim().toLowerCase() === positionKey;
+                                    });
+                                    player.position = matched ? matched.value : mappedPosition;
+                                } else {
+                                    player.position = "";
+                                }
 
                                 const optionExists = !player.position || Array.from(
                                     position.options

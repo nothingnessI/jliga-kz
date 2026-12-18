@@ -1,0 +1,52 @@
+/* JLIGA_MATCH_PREMIUM_ALMATY_V1 — scoped match page theme */
+.jliga-match-premium {--jl-navy:#10243d;--jl-dark:#0b182d;--jl-blue:#1d4266;--jl-accent:#c9f12d;--jl-red:#e23f48;--jl-muted:#65748a;background:#f1f5fa!important;max-width:1540px!important;padding:24px clamp(12px,2.5vw,36px) 56px!important;color:#162b44}
+.jliga-match-premium .match-hero{border-radius:22px!important;background:radial-gradient(ellipse at 50% -40%,#2f6287 0%,transparent 65%),linear-gradient(115deg,#0b172b 0%,#183854 52%,#10233f 100%)!important;box-shadow:0 18px 42px #10244025!important;border:1px solid #ffffff18;isolation:isolate}
+.jliga-match-premium .match-hero:before{content:'';position:absolute;inset:0 0 auto;height:5px;background:linear-gradient(90deg,var(--jl-red) 0 30%,var(--jl-accent) 30% 68%,#4ca6e0 68%);z-index:3}
+.jliga-match-premium .match-hero>.d-flex:first-child{padding:22px 30px!important;border-bottom:1px solid #ffffff26!important}
+.jliga-match-premium .match-hero>.container{max-width:1160px;padding-top:46px!important;padding-bottom:42px!important}
+.jliga-match-premium .hero-logo{width:clamp(75px,9vw,128px)!important;height:clamp(75px,9vw,128px)!important;border-radius:24px!important;object-fit:contain!important;background:#fff!important;padding:15px!important;box-shadow:0 14px 34px #0005!important}
+.jliga-match-premium .hero-team-name{font-size:clamp(15px,2.2vw,30px)!important;line-height:1.15!important;font-weight:950!important;letter-spacing:.1px!important;max-width:360px;text-wrap:balance}
+.jliga-match-premium .hero-score{font-size:clamp(44px,6.9vw,100px)!important;font-weight:1000!important;line-height:1!important;letter-spacing:-.06em;font-variant-numeric:tabular-nums}
+.jliga-match-premium .hero-score-divider{font-size:clamp(30px,4vw,54px)!important;color:var(--jl-accent)!important;font-weight:800}
+.jliga-match-premium .match-hero .badge{border-radius:9px!important;padding:7px 12px!important;letter-spacing:.03em;box-shadow:none}
+.jliga-match-premium .match-hero .badge.bg-success{background:#14694c!important}
+.jliga-match-premium .match-hero .badge.bg-info{background:var(--jl-accent)!important;color:#0e2438!important}
+.jliga-match-premium .match-hero>.d-flex:last-child{background:#0717294f;padding:17px 24px!important;font-size:13px!important;gap:16px!important;color:#d9e5f1!important}
+.jliga-match-premium .match-hero>.d-flex:last-child span{display:inline-flex;align-items:center;gap:3px;flex-wrap:wrap;justify-content:center}
+.jliga-match-premium .match-hero .btn-outline-light{border-color:#ffffff66!important;border-radius:10px!important;padding:8px 15px!important;transition:.15s ease}
+.jliga-match-premium .match-hero .btn-outline-light:hover{color:#0e2136!important;background:var(--jl-accent)!important;border-color:var(--jl-accent)!important}
+.jliga-match-premium>.row>.col-lg-9>.card{border-radius:18px!important;border:1px solid #e0e8f2!important;box-shadow:0 10px 35px #10244010!important;overflow:hidden}
+.jliga-match-premium .card-header{background:#fff!important;border-bottom:1px solid #e6edf4!important}
+.jliga-match-premium .nav-tabs .nav-link{border:0!important;border-bottom:3px solid transparent!important;color:#66798d!important;font-size:12px!important;font-weight:850!important;letter-spacing:.05em!important;padding:20px 12px!important;transition:.15s ease!important}
+.jliga-match-premium .nav-tabs .nav-link.active{color:#123e65!important;background:linear-gradient(0deg,#eaf4ff,#fff)!important;border-bottom:3px solid var(--jl-red)!important}
+.jliga-match-premium .nav-tabs .nav-link:hover{color:#124b78!important;background:#f2f7fb!important}
+.jliga-match-premium .card-body{padding:clamp(18px,2.5vw,32px)!important}
+.jliga-match-premium .card-body h5{color:#123551!important;font-size:15px!important;font-weight:900!important;letter-spacing:.025em;border-bottom-color:#e1e8f0!important}
+.jliga-match-premium .card-body ul.list-unstyled li{padding:9px 12px;border-radius:11px;background:#f5f8fc;margin-bottom:10px!important}
+.jliga-match-premium .card-body ul.list-unstyled li b{color:#172f47}
+.jliga-match-premium .list-group-item{border-color:#e7edf5!important}
+.jliga-match-premium .list-group-item:hover{background:#f3f8fd!important}
+.jliga-match-premium>.row>.col-lg-3 .list-group-item-action{border-radius:13px!important;box-shadow:0 7px 22px #10243d16!important;padding:18px 16px!important;font-weight:850!important;transition:transform .15s ease}
+.jliga-match-premium>.row>.col-lg-3 .list-group-item-action:hover{transform:translateY(-2px)}
+.jliga-match-premium>.row>.col-lg-3 .list-group-item-action:first-child{background:#173f60!important}
+.jliga-match-premium>.row>.col-lg-3 .list-group-item-action:nth-child(2){background:#d92e3a!important}
+.jliga-match-premium .event-row{transition:background .15s ease}
+.jliga-match-premium .score-badge{background:#173f60!important;clip-path:none!important;border-radius:8px!important}
+.jliga-match-premium .event-minute span{color:#124a77!important}
+.jliga-match-premium .jl-match-tz{white-space:nowrap}
+.jliga-match-premium .jl-match-tz-label{font-size:.83em;font-weight:750;color:#c9f12d;margin-left:6px}
+.jliga-match-premium .card-body .jl-match-tz-label{color:#426783}
+@media(max-width:767px){
+ .jliga-match-premium{padding:10px 10px 32px!important}
+ .jliga-match-premium .match-hero{border-radius:15px!important;margin-bottom:16px!important}
+ .jliga-match-premium .match-hero>.d-flex:first-child{padding:14px 12px!important}
+ .jliga-match-premium .match-hero>.container{padding:30px 8px!important}
+ .jliga-match-premium .hero-logo{width:clamp(57px,17vw,88px)!important;height:clamp(57px,17vw,88px)!important;border-radius:15px!important;padding:9px!important}
+ .jliga-match-premium .hero-team-name{font-size:clamp(11px,3.3vw,17px)!important;line-height:1.22!important}
+ .jliga-match-premium .hero-score{font-size:clamp(32px,9vw,58px)!important}
+ .jliga-match-premium .hero-score-divider{font-size:28px!important}
+ .jliga-match-premium .match-hero>.d-flex:last-child{gap:7px!important;padding:13px!important}
+ .jliga-match-premium .nav-tabs .nav-link{font-size:10px!important;padding:14px 5px!important}
+ .jliga-match-premium .card-body{padding:14px!important}
+}
+@media(prefers-reduced-motion:reduce){.jliga-match-premium *{transition:none!important;animation-duration:.01ms!important}}
